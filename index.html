@@ -3750,24 +3750,28 @@ textarea.input {
     state.personalCalLoading = true;
     const y = state.personalCalYear;
     const m = state.personalCalMonth + 1;
-    fetch(`api/personal-calendar?year=${y}&month=${m}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && data.ok) {
-          state.personalCalEvents = Array.isArray(data.events) ? data.events : [];
-          state.personalCalSource = data.source || "";
-          state.personalCalUpdatedAt = data.updated_at || "";
-        }
-      })
-      .catch(() => {
-        state.personalCalSource = "unavailable";
-      })
-      .finally(() => {
+    const ymPrefix = `${y}-${String(m).padStart(2, "0")}`;
+    try {
+      const raw = localStorage.getItem(STORAGE_PREFIX + "personal_cal");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const all = Array.isArray(parsed.events) ? parsed.events : [];
+        state.personalCalEvents = all.filter((ev) => String(ev.start || "").startsWith(ymPrefix));
+        state.personalCalSource = "phone";
+        state.personalCalUpdatedAt = parsed.updated_at || "";
         state.personalCalLoading = false;
         if (state.view === "admin" && state.adminTab === "personalCal") {
           renderAdminPersonalCal();
         }
-      });
+        return;
+      }
+    } catch (_e) {}
+    state.personalCalEvents = [];
+    state.personalCalSource = "unavailable";
+    state.personalCalLoading = false;
+    if (state.view === "admin" && state.adminTab === "personalCal") {
+      renderAdminPersonalCal();
+    }
   }
 
   function pcalColorForName(name) {

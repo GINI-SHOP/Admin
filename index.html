@@ -2829,6 +2829,7 @@ textarea.input {
   }
 
   function closeModal() {
+    if (typeof state !== "undefined" && state) state.openConfDayModalKey = "";
     document.getElementById("modalBackdrop").classList.add("hidden");
     document.getElementById("modalSheet").innerHTML = "";
   }
@@ -3670,6 +3671,7 @@ textarea.input {
         saveReservation(r);
         renderAdminReservations();
         if (typeof onChanged === "function") onChanged();
+        if (typeof showToast === "function") showToast(r.payMethod ? "결제수단을 저장했어요" : "결제수단 선택을 해제했어요");
       });
     });
     container.querySelectorAll("[data-pay-prepaid]").forEach((btn) => {
@@ -3682,6 +3684,7 @@ textarea.input {
         saveReservation(r);
         renderAdminReservations();
         if (typeof onChanged === "function") onChanged();
+        if (typeof showToast === "function") showToast(r.fullPrepaid ? "전액 미리 입금으로 저장했어요" : "전액 미리 입금을 해제했어요");
       });
     });
     container.querySelectorAll("[data-pay-refund]").forEach((btn) => {
@@ -3694,6 +3697,7 @@ textarea.input {
         saveReservation(r);
         renderAdminReservations();
         if (typeof onChanged === "function") onChanged();
+        if (typeof showToast === "function") showToast(r.depositRefunded ? "예약금 취소·전환으로 저장했어요" : "예약금 취소·전환을 해제했어요");
       });
     });
   }
@@ -4588,7 +4592,9 @@ textarea.input {
       `;
 
       const openConfDayModal = (dateKey) => {
-        const items = confirmedAll.filter((r) => r.date === dateKey).sort((a, b) => String(a.time || "").localeCompare(String(b.time || "")));
+        state.openConfDayModalKey = dateKey;
+        const freshAll = getAllReservations().filter((r) => r.status === "confirmed");
+        const items = freshAll.filter((r) => r.date === dateKey).sort((a, b) => String(a.time || "").localeCompare(String(b.time || "")));
         const dRev = items.reduce((acc, r) => acc + sumReservationPrice(r), 0);
         const dByM = { bank: 0, card: 0, cash: 0, siru: 0, unset: 0 };
         items.forEach((r) => {
@@ -4646,6 +4652,16 @@ textarea.input {
         bindIcsEvents(modalEl);
         const closeBtn = document.getElementById("confDayModalCloseBtn");
         if (closeBtn) closeBtn.addEventListener("click", closeModal);
+      };
+      // Expose for 4s live cloud sync so open receipt modal never stays stale!
+      window._refreshConfDayModal = () => {
+        const bd = document.getElementById("modalBackdrop");
+        if (!state.openConfDayModalKey || !bd || bd.classList.contains("hidden")) return;
+        const curBox = (document.getElementById("modalSheet") || document).querySelector("[style*='overflow-y:auto']");
+        const prev = curBox ? curBox.scrollTop : 0;
+        openConfDayModal(state.openConfDayModalKey);
+        const nextBox = (document.getElementById("modalSheet") || document).querySelector("[style*='overflow-y:auto']");
+        if (nextBox) nextBox.scrollTop = prev;
       };
 
       wrap.querySelectorAll("[data-res-view]").forEach((btn) => {
@@ -5795,7 +5811,10 @@ textarea.input {
     if (state.selectedDate) renderTimeSlots();
     if (state.view === "lookup") renderLookupResults();
     if (state.view === "admin") {
-      if (state.adminTab === "reservations") renderAdminReservations();
+      if (state.adminTab === "reservations") {
+        renderAdminReservations();
+        if (typeof window._refreshConfDayModal === "function") window._refreshConfDayModal();
+      }
       else if (state.adminTab === "visits") renderAdminVisits();
       else if (state.adminTab === "schedule") renderAdminSchedule();
       else if (state.adminTab === "menus") renderAdminMenus();
@@ -5813,7 +5832,7 @@ textarea.input {
   if (_admTopNav) _admTopNav.style.display = "none";
 
   // Auto-update detector for iOS Safari / Home Screen cache
-  const APP_VERSION = "20261230-1702";
+  const APP_VERSION = "20261230-1706";
   let _updateBannerShown = false;
   function showUpdateBanner(newVer) {
     if (_updateBannerShown) return;

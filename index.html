@@ -3659,7 +3659,7 @@ textarea.input {
     `;
   }
 
-  function bindPayMethodEvents(container) {
+  function bindPayMethodEvents(container, onChanged) {
     container.querySelectorAll("[data-pay-res]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-pay-res");
@@ -3669,6 +3669,7 @@ textarea.input {
         r.payMethod = r.payMethod === m ? "" : m;
         saveReservation(r);
         renderAdminReservations();
+        if (typeof onChanged === "function") onChanged();
       });
     });
     container.querySelectorAll("[data-pay-prepaid]").forEach((btn) => {
@@ -3680,6 +3681,7 @@ textarea.input {
         if (r.fullPrepaid) r.depositRefunded = false;
         saveReservation(r);
         renderAdminReservations();
+        if (typeof onChanged === "function") onChanged();
       });
     });
     container.querySelectorAll("[data-pay-refund]").forEach((btn) => {
@@ -3691,6 +3693,7 @@ textarea.input {
         if (r.depositRefunded) r.fullPrepaid = false;
         saveReservation(r);
         renderAdminReservations();
+        if (typeof onChanged === "function") onChanged();
       });
     });
   }
@@ -4631,8 +4634,15 @@ textarea.input {
             <button type="button" class="secondary-btn" id="confDayModalCloseBtn" style="width:100%;">닫기</button>
           </div>
         `);
-        const modalEl = document.getElementById("modalBody") || document.getElementById("modalBox") || document;
-        bindPayMethodEvents(modalEl);
+        const modalEl = document.getElementById("modalSheet") || document;
+        const scrollBox = modalEl.querySelector("[style*='overflow-y:auto']");
+        const keepScroll = () => {
+          const prev = scrollBox ? scrollBox.scrollTop : 0;
+          openConfDayModal(dateKey);
+          const nextBox = (document.getElementById("modalSheet") || document).querySelector("[style*='overflow-y:auto']");
+          if (nextBox) nextBox.scrollTop = prev;
+        };
+        bindPayMethodEvents(modalEl, keepScroll);
         bindIcsEvents(modalEl);
         const closeBtn = document.getElementById("confDayModalCloseBtn");
         if (closeBtn) closeBtn.addEventListener("click", closeModal);
@@ -5803,7 +5813,7 @@ textarea.input {
   if (_admTopNav) _admTopNav.style.display = "none";
 
   // Auto-update detector for iOS Safari / Home Screen cache
-  const APP_VERSION = "20261229-1411";
+  const APP_VERSION = "20261230-1702";
   let _updateBannerShown = false;
   function showUpdateBanner(newVer) {
     if (_updateBannerShown) return;

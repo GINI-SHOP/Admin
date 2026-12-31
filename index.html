@@ -3032,8 +3032,11 @@ textarea.input {
     const basePool = (isWknd ? (schedule.weekendSlots || schedule.timeSlots || []) : (schedule.weekdaySlots || schedule.timeSlots || []))
       .filter((t) => !isInLunchBreak(t, schedule) && !extraSlotSet.has(t));
     const removedForDate = new Set((schedule.dateRemovedOverrides && schedule.dateRemovedOverrides[state.selectedDate]) || []);
+    const addedForDate = (schedule.dateAddedOverrides && Array.isArray(schedule.dateAddedOverrides[state.selectedDate]))
+      ? schedule.dateAddedOverrides[state.selectedDate].filter((t) => !extraSlotSet.has(t))
+      : [];
     const activeSet = new Set(activeSlots);
-    const slots = Array.from(new Set([...basePool, ...activeSlots]))
+    const slots = Array.from(new Set([...basePool, ...activeSlots, ...addedForDate]))
       .filter((t) => !removedForDate.has(t))
       .sort();
     hint.textContent = fmtDateKo(state.selectedDate);
@@ -5864,7 +5867,7 @@ textarea.input {
   if (_admTopNav) _admTopNav.style.display = "none";
 
   // Auto-update detector for iOS Safari / Home Screen cache
-  const APP_VERSION = "20261231-1117";
+  const APP_VERSION = "20261231-1120";
   let _updateBannerShown = false;
   function showUpdateBanner(newVer) {
     if (_updateBannerShown) return;

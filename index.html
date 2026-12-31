@@ -1202,10 +1202,10 @@ textarea.input {
 .slot-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: 9px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 8px 0 12px;
+  border-radius: 10px;
   border: 1px solid var(--line-strong);
   background: var(--bg-soft);
   color: var(--ink-muted);
@@ -1219,15 +1219,24 @@ textarea.input {
   color: #FFFFFF;
 }
 
+.slot-chip > [data-slot-toggle] {
+  min-height: 36px;
+  padding: 0 6px 0 2px;
+  display: inline-flex;
+  align-items: center;
+}
+
 .slot-del-x {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
+  padding-left: 2px;
   font-size: 14px;
   line-height: 1;
-  opacity: 0.78;
+  opacity: 0.65;
 }
 
 .slot-del-x:hover {
@@ -5047,7 +5056,7 @@ textarea.input {
       <div class="card" style="margin-bottom:14px;">
         <div class="card-head">
           <h2 class="card-title">시간 슬롯 관리</h2>
-          <span class="card-hint">평일 · 주말 · 특정 날짜별</span>
+          <span class="card-hint">시간 눌러 열기·마감 / ×는 삭제</span>
         </div>
         <div class="sub-tab-row">
           <button type="button" class="sub-tab-btn ${scope === "weekday" ? "active" : ""}" data-slot-scope="weekday">평일</button>
@@ -5270,6 +5279,8 @@ textarea.input {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         const t = btn.getAttribute("data-slot-del");
+        const scopeLabel = scope === "weekday" ? "평일" : scope === "weekend" ? "주말" : fmtDateKo(state.adminSlotDate);
+        if (!window.confirm(`${scopeLabel}에서 ${t} 슬롯을 삭제할까요?\n\n※ 이 시간만 잠시 마감하려면 삭제 대신 시간(${t})을 눌러 꺼 두세요.`)) return;
         const s = getSchedule();
         if (scope === "weekday") {
           s.weekdayRemovedSlots = Array.isArray(s.weekdayRemovedSlots) ? s.weekdayRemovedSlots : [];
@@ -5329,6 +5340,7 @@ textarea.input {
     wrap.querySelectorAll("[data-extra-del]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const t = btn.getAttribute("data-extra-del");
+        if (!window.confirm(`그 외 시간 ${t} 슬롯을 삭제할까요?`)) return;
         const s = getSchedule();
         s.extraSlots = (s.extraSlots || []).filter((x) => x !== t);
         writeJson(KEY_SCHEDULE, s);
@@ -5832,7 +5844,7 @@ textarea.input {
   if (_admTopNav) _admTopNav.style.display = "none";
 
   // Auto-update detector for iOS Safari / Home Screen cache
-  const APP_VERSION = "20261230-1706";
+  const APP_VERSION = "20261231-1106";
   let _updateBannerShown = false;
   function showUpdateBanner(newVer) {
     if (_updateBannerShown) return;

@@ -5025,6 +5025,12 @@ textarea.input {
     const slotChipsHtml = allSlots.map((t) => {
       const on = activeSlots.includes(t);
       const lunch = isInLunchBreak(t, schedule) && scope !== "date";
+      if (scope === "date") {
+        return `
+        <button type="button" class="slot-chip ${on ? "on" : ""}" data-slot-toggle="${t}" style="justify-content:center;padding:0 14px;cursor:pointer;">
+          <span>${t}${on ? "" : " (마감)"}</span>
+        </button>`;
+      }
       return `
         <span class="slot-chip ${on && !lunch ? "on" : ""}">
           <button type="button" data-slot-toggle="${t}" style="color:inherit;font-weight:inherit;">${t}${lunch ? " (점심)" : ""}</button>
@@ -5056,7 +5062,7 @@ textarea.input {
       <div class="card" style="margin-bottom:14px;">
         <div class="card-head">
           <h2 class="card-title">시간 슬롯 관리</h2>
-          <span class="card-hint">시간 눌러 열기·마감 / ×는 삭제</span>
+          <span class="card-hint">${scope === "date" ? "시간 눌러 열기·마감 (삭제 없음)" : "시간 눌러 열기·마감 / ×는 삭제"}</span>
         </div>
         <div class="sub-tab-row">
           <button type="button" class="sub-tab-btn ${scope === "weekday" ? "active" : ""}" data-slot-scope="weekday">평일</button>
@@ -5844,7 +5850,7 @@ textarea.input {
   if (_admTopNav) _admTopNav.style.display = "none";
 
   // Auto-update detector for iOS Safari / Home Screen cache
-  const APP_VERSION = "20261231-1106";
+  const APP_VERSION = "20261231-1109";
   let _updateBannerShown = false;
   function showUpdateBanner(newVer) {
     if (_updateBannerShown) return;

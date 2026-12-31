@@ -2462,7 +2462,10 @@ textarea.input {
       const dateActive = (schedule.dateSlotOverrides && Array.isArray(schedule.dateSlotOverrides[state.adminSlotDate]))
         ? schedule.dateSlotOverrides[state.adminSlotDate]
         : [];
-      return Array.from(new Set([...baseForDate, ...dateActive]))
+      const dateAdded = (schedule.dateAddedOverrides && Array.isArray(schedule.dateAddedOverrides[state.adminSlotDate]))
+        ? schedule.dateAddedOverrides[state.adminSlotDate]
+        : [];
+      return Array.from(new Set([...baseForDate, ...dateActive, ...dateAdded]))
         .filter((t) => !scopeRemoved.has(t))
         .sort();
     }
@@ -5025,7 +5028,7 @@ textarea.input {
     const slotChipsHtml = allSlots.map((t) => {
       const on = activeSlots.includes(t);
       const lunch = isInLunchBreak(t, schedule) && scope !== "date";
-      const labelSuffix = lunch ? " (점심)" : (scope === "date" && !on ? " (마감)" : "");
+      const labelSuffix = lunch ? " (점심)" : "";
       return `
         <span class="slot-chip ${on && !lunch ? "on" : ""}">
           <button type="button" data-slot-toggle="${t}" style="color:inherit;font-weight:inherit;">${t}${labelSuffix}</button>
@@ -5253,6 +5256,7 @@ textarea.input {
         const s = getSchedule();
         delete s.dateSlotOverrides[state.adminSlotDate];
         if (s.dateRemovedOverrides) delete s.dateRemovedOverrides[state.adminSlotDate];
+        if (s.dateAddedOverrides) delete s.dateAddedOverrides[state.adminSlotDate];
         writeJson(KEY_SCHEDULE, s);
         renderAdminSchedule();
         showToast("해당 날짜 설정을 기본값으로 되돌렸어요.");
@@ -5269,6 +5273,12 @@ textarea.input {
           s.weekendSlots = s.weekendSlots.includes(t) ? s.weekendSlots.filter((x) => x !== t) : [...s.weekendSlots, t].sort();
         } else {
           const cur = getSlotsForDate(state.adminSlotDate, s);
+          if (cur.includes(t)) {
+            s.dateAddedOverrides = s.dateAddedOverrides && typeof s.dateAddedOverrides === "object" ? s.dateAddedOverrides : {};
+            const aList = Array.isArray(s.dateAddedOverrides[state.adminSlotDate]) ? s.dateAddedOverrides[state.adminSlotDate] : [];
+            if (!aList.includes(t)) aList.push(t);
+            s.dateAddedOverrides[state.adminSlotDate] = aList;
+          }
           s.dateSlotOverrides[state.adminSlotDate] = cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t].sort();
         }
         writeJson(KEY_SCHEDULE, s);
@@ -5296,6 +5306,9 @@ textarea.input {
         } else {
           const cur = getSlotsForDate(state.adminSlotDate, s);
           s.dateSlotOverrides[state.adminSlotDate] = cur.filter((x) => x !== t);
+          if (s.dateAddedOverrides && Array.isArray(s.dateAddedOverrides[state.adminSlotDate])) {
+            s.dateAddedOverrides[state.adminSlotDate] = s.dateAddedOverrides[state.adminSlotDate].filter((x) => x !== t);
+          }
           s.dateRemovedOverrides = s.dateRemovedOverrides && typeof s.dateRemovedOverrides === "object" ? s.dateRemovedOverrides : {};
           const rList = Array.isArray(s.dateRemovedOverrides[state.adminSlotDate]) ? s.dateRemovedOverrides[state.adminSlotDate] : [];
           if (!rList.includes(t)) rList.push(t);
@@ -5329,6 +5342,10 @@ textarea.input {
         const cur = getSlotsForDate(state.adminSlotDate, s);
         if (!cur.includes(val)) cur.push(val);
         s.dateSlotOverrides[state.adminSlotDate] = cur.sort();
+        s.dateAddedOverrides = s.dateAddedOverrides && typeof s.dateAddedOverrides === "object" ? s.dateAddedOverrides : {};
+        const aList = Array.isArray(s.dateAddedOverrides[state.adminSlotDate]) ? s.dateAddedOverrides[state.adminSlotDate] : [];
+        if (!aList.includes(val)) aList.push(val);
+        s.dateAddedOverrides[state.adminSlotDate] = aList;
         if (s.dateRemovedOverrides && Array.isArray(s.dateRemovedOverrides[state.adminSlotDate])) {
           s.dateRemovedOverrides[state.adminSlotDate] = s.dateRemovedOverrides[state.adminSlotDate].filter((x) => x !== val);
         }
@@ -5845,7 +5862,7 @@ textarea.input {
   if (_admTopNav) _admTopNav.style.display = "none";
 
   // Auto-update detector for iOS Safari / Home Screen cache
-  const APP_VERSION = "20261231-1112";
+  const APP_VERSION = "20261231-1115";
   let _updateBannerShown = false;
   function showUpdateBanner(newVer) {
     if (_updateBannerShown) return;

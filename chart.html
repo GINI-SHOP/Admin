@@ -274,6 +274,55 @@
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
     margin-bottom: 8px;
   }
+  @media (max-width: 560px) {
+    .chart-grid { grid-template-columns: 1fr; }
+  }
+  .yn-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 11px 12px; border-radius: 12px; background: var(--fill);
+  }
+  .yn-q { font-size: 13.5px; font-weight: 600; line-height: 1.4; flex: 1; }
+  .yn-sub { font-size: 12px; color: var(--quiet); font-weight: 500; margin-top: 2px; }
+  .yn-btns { display: flex; gap: 5px; flex-shrink: 0; }
+  .yn-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--quiet);
+    font: inherit; font-size: 12.5px; font-weight: 700;
+    padding: 7px 12px; min-width: 48px; border-radius: 10px; cursor: pointer;
+  }
+  .yn-btn.yes { background: var(--amber-soft); color: var(--amber); border-color: rgba(178,106,0,0.3); }
+  .yn-btn.no { background: var(--key-soft); color: var(--key); border-color: rgba(82,106,153,0.3); }
+  .notice-box {
+    background: var(--fill); border-radius: 14px; padding: 13px 14px;
+    font-size: 13px; line-height: 1.6; color: var(--text);
+  }
+  .notice-box p { margin: 0 0 6px; }
+  .notice-box p:last-child { margin-bottom: 0; }
+  .log-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .log-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  .log-table th, .log-table td {
+    text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .log-table th {
+    background: var(--fill); color: var(--quiet); font-weight: 700; font-size: 12px;
+    white-space: nowrap;
+  }
+  .log-table td:first-child { white-space: nowrap; font-weight: 600; color: var(--text); }
+  .allergy-choice {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 8px 12px 10px; margin-top: -4px;
+    background: var(--fill); border-radius: 0 0 12px 12px;
+    border-top: 1px dashed var(--line);
+  }
+  .allergy-choice label {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 13px; line-height: 1.4; cursor: pointer;
+  }
+  .allergy-choice input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--key); flex-shrink: 0; }
+  .memo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  @media (max-width: 560px) { .memo-grid { grid-template-columns: 1fr; } }
   .mini-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--quiet); margin-bottom: 4px; }
   .mini-input {
     width: 100%; border: 0; border-radius: 10px;
@@ -622,6 +671,32 @@
     parseDataFromMemory();
   }
 
+  const PDF_ETC_ITEMS = [
+    "지니펌", "수분영양펌", "블랙톡스펌", "복구펌(스트레이트)", "언더펌",
+    "블랙에센스 추가", "브로우 리프트", "타샵 제거"
+  ];
+  const PDF_CHECKLIST = [
+    { key: "permExp", q: "속눈썹 펌을 해 보신 적이 있나요?" },
+    { key: "glueAllergy", q: "속눈썹 펌 글루 알레르기가 있으신가요?", hasAllergyChoice: true },
+    { key: "permDiscomfort", q: "속눈썹 펌 경험이 있으시다면 시술 후 불편한 점이 있었나요?", hasDetail: true },
+    { key: "weakLashes", q: "속눈썹이 약하거나 쉽게 빠지는 편인가요?" },
+    { key: "rubEyes", q: "평소에 눈을 잘 비비시나요?" },
+    { key: "sensitiveSkin", q: "평상시 알레르기성 체질 및 피부가 예민하신 편인가요?" },
+    { key: "eyeClinic6m", q: "최근 6개월 이내 안과 치료를 받으신 경험이 있나요?", sub: "라식 또는 라섹 및 이외 시술 포함" }
+  ];
+  const PDF_AFTERCARE = [
+    "시술 직후 3시간은 세안을 하지 않습니다. (고정하는 시간이 예쁜 컬을 오래 유지합니다.)",
+    "눈을 비비거나 문지르는 행동은 컬이 풀리거나 틀어질 수 있으며, 자극으로 인한 모 빠짐 현상이 있을 수 있습니다.",
+    "뷰러 사용 금지 / 마스카라는 가급적 당일은 피해주세요. (오일 클렌징 제품을 사용하면 컬이 금방 풀릴 수 있어요.)",
+    "찜질방, 목욕탕 등 덥고 습한 곳을 2~3일 정도 피해 주세요.",
+    "펌은 건강모, 솜털, 모두 파마가 되며, 시간이 지나면 이중 컬이 생길 수가 있으며 이는 자연스러운 현상입니다."
+  ];
+  const PDF_AGREE_ITEMS = [
+    "1. 안내받은 주의사항 및 준수 사항을 철저히 지키겠습니다.",
+    "2. 속눈썹 펌은 자연 속눈썹에 글루와 펌제를 이용하여 컬을 올리는 과정으로 글루와 펌제로 인한 알레르기 반응이 생길 수 있음을 고지받았으며, 이와 같은 상황이 생길 경우 본 뷰티샵(지니샵)에 책임을 묻지 않겠습니다.",
+    "3. 속눈썹 펌 시술 시 눈에 약간의 충혈 현상이 있을 수 있으며 시술 전 수면 부족, 극도의 눈의 피로, 안과 진료를 받은 경우 이와 같은 상황이 발생했을 경우 뷰티샵(지니샵)에 책임을 묻지 않겠습니다."
+  ];
+
   function parseDataFromMemory() {
     const map = new Map();
     const ensure = (p, fallbackName, fallbackPhone) => {
@@ -632,7 +707,15 @@
           phoneDigits: p,
           phone: c.phone || fallbackPhone || formatPhone(p),
           name: c.name || fallbackName || "이름 없음",
+          birthdate: c.birthdate || "",
+          visitRoute: c.visitRoute || "",
+          visitRouteNote: c.visitRouteNote || "",
+          firstRod: c.firstRod || "",
+          eyeShape: c.eyeShape || "",
           memo: c.memo || "",
+          etcItems: Array.isArray(c.etcItems) ? c.etcItems : [],
+          serumBuy: c.serumBuy || "",
+          snsMemo: c.snsMemo || "",
           visitsMeta: c.visits && typeof c.visits === "object" ? c.visits : {},
           manualVisits: Array.isArray(c.manualVisits) ? c.manualVisits : [],
           consents: Array.isArray(c.consents) ? c.consents : [],
@@ -903,20 +986,68 @@
 
       <section class="card">
         <div class="sec-head">
-          <h3 class="sec-title">고객 기본 메모 (항상 보임)</h3>
-          <button type="button" class="btn btn-soft btn-sm" id="btnSaveMemo">메모 저장</button>
+          <h3 class="sec-title">고객 기본 차트 · MEMO / ETC</h3>
+          <button type="button" class="btn btn-soft btn-sm" id="btnSaveMemo">기본 정보 저장</button>
         </div>
+        <div class="memo-grid">
+          <div>
+            <label class="mini-label">생년월일</label>
+            <input class="mini-input" id="custBirthInput" value="${esc(cust.birthdate || "")}" placeholder="예: 1998-05-12">
+          </div>
+          <div>
+            <label class="mini-label">방문 경로</label>
+            <input class="mini-input" id="custRouteInput" value="${esc(cust.visitRoute ? (cust.visitRouteNote ? `${cust.visitRoute} (${cust.visitRouteNote})` : cust.visitRoute) : "")}" placeholder="예: 네이버 검색 / 인스타그램">
+          </div>
+          <div>
+            <label class="mini-label">첫 시술 사용 롯드</label>
+            <input class="mini-input" id="custFirstRodInput" value="${esc(cust.firstRod || "")}" placeholder="예: U컬 S">
+          </div>
+          <div>
+            <label class="mini-label">눈매</label>
+            <input class="mini-input" id="custEyeShapeInput" value="${esc(cust.eyeShape || "")}" placeholder="예: 둥근 눈매 · 처진 속눈썹">
+          </div>
+        </div>
+        <label class="mini-label">ETC 체크</label>
+        <div class="chip-row" id="custEtcChips" style="margin-bottom:10px;">
+          ${PDF_ETC_ITEMS.map((item) => `<button type="button" class="chip ${cust.etcItems.includes(item) ? "active" : ""}" data-etc="${esc(item)}">${esc(item)}</button>`).join("")}
+        </div>
+        <div class="memo-grid">
+          <div>
+            <label class="mini-label">영양제 구매</label>
+            <input class="mini-input" id="custSerumInput" value="${esc(cust.serumBuy || "")}" placeholder="예: 블랙에센스 1개">
+          </div>
+          <div>
+            <label class="mini-label">SNS 업로드</label>
+            <input class="mini-input" id="custSnsInput" value="${esc(cust.snsMemo || "")}" placeholder="예: 동의 / 12-30 게시">
+          </div>
+        </div>
+        <label class="mini-label">유의사항 · 메모 (항상 보임)</label>
         <textarea class="textarea" id="custMemoInput" placeholder="알레르기, 눈 시림, 선호 컬, 대화 메모 등 모든 방문에 참고할 내용을 적어 두세요.">${esc(cust.memo || "")}</textarea>
       </section>
 
       <section class="card">
         <div class="sec-head">
-          <div>
-            <h3 class="sec-title">방문별 시술 차트 (${cust.visitList.length})</h3>
-          </div>
+          <h3 class="sec-title">#지니샵 시술 일지 (${cust.visitList.length})</h3>
           <button type="button" class="btn btn-subtle btn-sm" id="btnAddManualVisit">+ 방문 추가</button>
         </div>
-        <p class="sec-desc">예약(Booking/Admin)에 등록된 방문 날짜가 자동으로 여기에 표시돼요.</p>
+        <p class="sec-desc">예약(Booking/Admin)에 등록된 방문 날짜가 자동으로 표와 아래 상세 차트에 함께 쌓여요.</p>
+        ${cust.visitList.length ? `
+          <div class="log-table-wrap" style="margin-bottom:14px;">
+            <table class="log-table">
+              <thead>
+                <tr><th>시술 날짜</th><th>시술 내용</th><th>비고</th></tr>
+              </thead>
+              <tbody>
+                ${cust.visitList.map((v) => {
+                  const m = v.meta || {};
+                  const content = [v.menus.join(", ") || "메뉴 미입력", m.rod ? `롯드 ${m.rod}` : "", m.softTime ? `연화 ${m.softTime}` : ""].filter(Boolean).join(" · ");
+                  const note = [v.status === "cancelled" ? "취소" : "", v.visitType || "", payLabel(v.payMethod), m.memo || ""].filter(Boolean).join(" · ");
+                  return `<tr><td>${esc(v.date)}</td><td>${esc(content)}</td><td>${esc(note || "-")}</td></tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        ` : ""}
         ${visitsHtml}
       </section>
 
@@ -936,13 +1067,30 @@
     $("#btnTakeConsent").addEventListener("click", () => openConsentModal(cust));
     $("#btnAddManualVisit").addEventListener("click", () => openManualVisitModal(cust));
 
+    const etcSet = new Set(cust.etcItems || []);
+    $$("#custEtcChips .chip").forEach((ch) => {
+      ch.addEventListener("click", () => {
+        const it = ch.dataset.etc;
+        if (etcSet.has(it)) { etcSet.delete(it); ch.classList.remove("active"); }
+        else { etcSet.add(it); ch.classList.add("active"); }
+      });
+    });
+
     $("#btnSaveMemo").addEventListener("click", async () => {
       const obj = ensureChartObj(cust);
       obj.name = cust.name;
       obj.phone = cust.phone;
+      obj.birthdate = $("#custBirthInput").value.trim();
+      obj.visitRoute = $("#custRouteInput").value.trim();
+      obj.visitRouteNote = "";
+      obj.firstRod = $("#custFirstRodInput").value.trim();
+      obj.eyeShape = $("#custEyeShapeInput").value.trim();
+      obj.etcItems = Array.from(etcSet);
+      obj.serumBuy = $("#custSerumInput").value.trim();
+      obj.snsMemo = $("#custSnsInput").value.trim();
       obj.memo = $("#custMemoInput").value.trim();
       const ok = await saveChart(cust.phoneDigits, obj);
-      if (ok) toast("고객 메모를 저장했어요.");
+      if (ok) toast("고객 기본 차트 정보를 저장했어요.");
     });
 
     $$("[data-save-visit]").forEach((btn) => {
@@ -1080,9 +1228,9 @@
     };
   }
 
-  // Receipt PNG generator
+  // Receipt PNG generator (PDF exact mirror)
   const buildReceiptPng = (cust, ct) => new Promise((resolve) => {
-    const W = 900, H = 1220;
+    const W = 900, H = 1380;
     const c = document.createElement("canvas");
     c.width = W; c.height = H;
     const g = c.getContext("2d");
@@ -1094,35 +1242,41 @@
     g.fillStyle = "#F4F6FB"; g.fillRect(0,0,W,H);
     g.fillStyle = "#FFFFFF"; rr(40,40,W-80,H-80,28); g.fill();
     g.fillStyle = "#526A99"; rr(40,40,W-80,126,28); g.fill(); g.fillRect(40,128,W-80,38);
-    g.fillStyle = "#FFFFFF"; g.font = "bold 36px Pretendard, sans-serif";
-    g.fillText("GINI SHOP 전자동의서", 84, 106);
-    g.font = "22px Pretendard, sans-serif"; g.fillStyle = "rgba(255,255,255,0.85)";
-    g.fillText(`작성 일시: ${ct.createdAtLabel || ct.date}`, 84, 144);
-    let y = 230;
+    g.fillStyle = "#FFFFFF"; g.font = "bold 34px Pretendard, sans-serif";
+    g.fillText("#지니샵 정보수집 및 시술동의서", 80, 104);
+    g.font = "21px Pretendard, sans-serif"; g.fillStyle = "rgba(255,255,255,0.88)";
+    g.fillText(`작성 일시: ${ct.createdAtLabel || ct.date}`, 80, 144);
+    let y = 224;
     const row = (k, v) => {
-      g.fillStyle = "#5E6677"; g.font = "600 22px Pretendard, sans-serif"; g.fillText(k, 84, y);
-      g.fillStyle = "#141821"; g.font = "600 24px Pretendard, sans-serif";
+      g.fillStyle = "#5E6677"; g.font = "600 20px Pretendard, sans-serif"; g.fillText(k, 80, y);
+      g.fillStyle = "#141821"; g.font = "600 22px Pretendard, sans-serif";
       const s = String(v || "-");
-      if (s.length <= 26) { g.fillText(s, 270, y); y += 50; }
-      else { g.fillText(s.slice(0,26), 270, y); y += 34; g.fillText(s.slice(26,52), 270, y); y += 44; }
+      if (s.length <= 28) { g.fillText(s, 260, y); y += 42; }
+      else { g.fillText(s.slice(0,28), 260, y); y += 30; g.fillText(s.slice(28,58), 260, y); y += 36; }
     };
-    row("고객 성함", cust.name);
+    row("성명", cust.name);
+    row("생년월일", ct.birthdate || cust.birthdate || "-");
     row("연락처", cust.phone);
-    row("시술 날짜", ct.date);
-    row("시술 메뉴", ct.menus && ct.menus.length ? ct.menus.join(", ") : "미선택");
-    y += 14; g.strokeStyle = "#E1E6F0"; g.lineWidth = 2; g.beginPath(); g.moveTo(84,y); g.lineTo(W-84,y); g.stroke(); y += 48;
-    row("건강 체크", ct.healthFlags && ct.healthFlags.length ? ct.healthFlags.join(", ") : "특이사항 없음");
-    row("고객 메모", ct.note || "없음");
-    y += 14; g.beginPath(); g.moveTo(84,y); g.lineTo(W-84,y); g.stroke(); y += 48;
-    row("필수 동의", "안내·안전·개인정보 전체 동의");
-    row("사진 활용", ct.photoConsent ? "동의함 (SNS·블로그)" : "미동의");
-    y += 38; g.fillStyle = "#5E6677"; g.font = "600 22px Pretendard, sans-serif"; g.fillText("고객 전자 서명", 84, y); y += 22;
-    g.fillStyle = "#FAFBFD"; g.strokeStyle = "#D1D9EA"; rr(84,y,W-168,220,18); g.fill(); g.stroke();
+    row("방문일", ct.date);
+    row("방문 경로", ct.visitRoute ? (ct.visitRouteNote ? `${ct.visitRoute} (${ct.visitRouteNote})` : ct.visitRoute) : "-");
+    y += 10; g.strokeStyle = "#E1E6F0"; g.lineWidth = 2; g.beginPath(); g.moveTo(80,y); g.lineTo(W-80,y); g.stroke(); y += 40;
+    const flags = ct.checklist && typeof ct.checklist === "object"
+      ? PDF_CHECKLIST.map((it) => `${it.q.slice(0,12)}…: ${ct.checklist[it.key] || "-"}`).join(" / ")
+      : (ct.healthFlags && ct.healthFlags.length ? ct.healthFlags.join(", ") : "특이사항 없음");
+    row("체크리스트", flags);
+    if (ct.allergyAction) row("알레르기 시", ct.allergyAction === "stop_refund" ? "중단 및 환불" : "시술 계속 진행");
+    if (ct.discomfortDetail) row("불편 사항", ct.discomfortDetail);
+    row("SNS 업로드", ct.photoConsent ? "동의함" : "미동의");
+    y += 12; g.beginPath(); g.moveTo(80,y); g.lineTo(W-80,y); g.stroke(); y += 40;
+    g.fillStyle = "#5E6677"; g.font = "700 20px Pretendard, sans-serif";
+    g.fillText("《시술 동의서》", 80, y); y += 34;
+    g.fillStyle = "#141821"; g.font = "500 18px Pretendard, sans-serif";
+    g.fillText(`본인 [${cust.name}]은(는) 주의사항·알레르기·충혈 고지 사항을 확인하고 동의합니다.`, 80, y); y += 44;
+    g.fillStyle = "#5E6677"; g.font = "600 20px Pretendard, sans-serif"; g.fillText(`${ct.date}   성명: ${cust.name}   (인)`, 80, y); y += 26;
+    g.fillStyle = "#FAFBFD"; g.strokeStyle = "#D1D9EA"; rr(80,y,W-160,210,18); g.fill(); g.stroke();
     const img = new Image();
     img.onload = () => {
-      g.drawImage(img, 110, y+18, W-220, 184);
-      g.fillStyle = "#5E6677"; g.font = "500 20px Pretendard, sans-serif";
-      g.fillText("위 내용을 충분히 안내받고 확인하였으며 자필 서명으로 동의합니다.", 84, H-96);
+      g.drawImage(img, 108, y+18, W-216, 174);
       resolve(c.toDataURL("image/png"));
     };
     img.onerror = () => resolve(c.toDataURL("image/png"));
@@ -1131,17 +1285,26 @@
 
   // Consent Detail Modal
   function openConsentDetailModal(cust, ct) {
-    const health = ct.healthFlags && ct.healthFlags.length ? ct.healthFlags.join(", ") : "특이사항 없음";
+    const checkHtml = ct.checklist && typeof ct.checklist === "object"
+      ? PDF_CHECKLIST.map((it) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;"><span>${esc(it.q)}</span><strong style="color:${ct.checklist[it.key] === "Yes" ? "var(--amber)" : "var(--key)"};flex-shrink:0;">${esc(ct.checklist[it.key] || "-")}</strong></div>`).join("")
+      : `<div>${esc(ct.healthFlags && ct.healthFlags.length ? ct.healthFlags.join(", ") : "특이사항 없음")}</div>`;
     $("#subModal").innerHTML = `
       <div class="modal-head">
         <h3 class="modal-title">${esc(cust.name)}님 · ${esc(ct.date)} 동의서</h3>
         <button type="button" class="btn btn-subtle btn-sm" id="subClose">닫기</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;font-size:14px;">
-        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;"><strong>시술 메뉴:</strong> ${esc(ct.menus && ct.menus.length ? ct.menus.join(", ") : "미선택")}</div>
-        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;"><strong>건강 체크:</strong> ${esc(health)}</div>
-        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;"><strong>메모:</strong> ${esc(ct.note || "없음")}</div>
-        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;"><strong>사진 촬영·SNS 활용:</strong> ${ct.photoConsent ? "동의함" : "미동의"}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;font-size:13.5px;">
+        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;">
+          <strong>생년월일:</strong> ${esc(ct.birthdate || cust.birthdate || "-")} &nbsp;·&nbsp;
+          <strong>방문 경로:</strong> ${esc(ct.visitRoute ? (ct.visitRouteNote ? `${ct.visitRoute} (${ct.visitRouteNote})` : ct.visitRoute) : "-")}
+        </div>
+        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;">
+          <div style="font-weight:700;margin-bottom:6px;">Check list</div>
+          ${checkHtml}
+          ${ct.allergyAction ? `<div style="margin-top:6px;font-size:12.5px;"><strong>알레르기 의심 시:</strong> ${ct.allergyAction === "stop_refund" ? "시술 중단 및 환불" : "시술 계속 진행"}</div>` : ""}
+          ${ct.discomfortDetail ? `<div style="margin-top:4px;font-size:12.5px;"><strong>불편 사항:</strong> ${esc(ct.discomfortDetail)}</div>` : ""}
+        </div>
+        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;"><strong>SNS 업로드(촬영 활용):</strong> ${ct.photoConsent ? "동의함" : "미동의"}</div>
       </div>
       <img src="${ct.signature}" alt="서명" style="width:100%;height:150px;object-fit:contain;background:#FFF;border-radius:14px;border:1px solid var(--line);padding:8px;margin-bottom:12px;">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -1173,9 +1336,11 @@
     };
   }
 
-  // Customer-facing Consent Form Modal (iPad handover mode)
+  // Customer-facing Consent Form Modal (PDF Exact Mirror — iPad handover mode)
   function openConsentModal(cust) {
-    const preMenus = new Set(cust.latestVisit && cust.latestVisit.menus ? cust.latestVisit.menus : []);
+    const routes = ["네이버 검색", "인스타그램", "지인 소개", "기타"];
+    let selectedRoute = cust.visitRoute || "";
+    const answers = {};
     let signed = false;
     let drawing = false;
     let lastPt = null;
@@ -1183,56 +1348,89 @@
     $("#consentModal").innerHTML = `
       <div class="modal-head">
         <div>
-          <h3 class="modal-title">GINI SHOP 시술 전자동의서</h3>
-          <div style="font-size:13px;color:var(--quiet);margin-top:2px;">${esc(cust.name)}님 · ${esc(cust.phone)} · ${todayISO()}</div>
+          <h3 class="modal-title">#지니샵 정보수집 및 시술동의서</h3>
+          <div style="font-size:13px;color:var(--quiet);margin-top:2px;">${esc(cust.name)}님 · ${esc(cust.phone)} · 방문일 ${todayISO()}</div>
         </div>
         <button type="button" class="btn btn-subtle btn-sm" id="cClose">닫기</button>
       </div>
 
       <div class="field">
-        <label class="label">오늘 시술 메뉴</label>
-        <div class="chip-row" id="cMenus">
-          ${menuNames.map((m) => `<button type="button" class="chip ${preMenus.has(m) ? "active" : ""}" data-m="${esc(m)}">${esc(m)}</button>`).join("")}
+        <label class="label">Information · 기본 정보</label>
+        <div class="field-2">
+          <div>
+            <label class="mini-label">성명</label>
+            <input class="input" value="${esc(cust.name)}" readonly style="opacity:0.85;">
+          </div>
+          <div>
+            <label class="mini-label">생년월일</label>
+            <input class="input" id="cBirth" value="${esc(cust.birthdate || "")}" placeholder="예: 1998-05-12">
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label class="mini-label">방문 경로</label>
+          <div class="chip-row" id="cRoutes">
+            ${routes.map((r) => `<button type="button" class="chip ${selectedRoute === r ? "active" : ""}" data-r="${esc(r)}">${esc(r)}</button>`).join("")}
+          </div>
+          <input class="input ${selectedRoute === "지인 소개" || selectedRoute === "기타" ? "" : "hidden"}" id="cRouteNote" style="margin-top:8px;" value="${esc(cust.visitRouteNote || "")}" placeholder="소개해 주신 분 / 기타 경로를 적어 주세요">
         </div>
       </div>
 
       <div class="field">
-        <label class="label">시술 전 건강·눈 상태 체크 (해당 시 체크)</label>
-        <div class="check-list" id="cHealth">
-          <label class="check-item health"><input type="checkbox" data-h="최근 3개월 내 눈 수술"><div><div class="check-t">최근 3개월 이내 눈 수술 경험이 있어요</div><div class="check-s">라식·라섹·쌍꺼풀 등</div></div></label>
-          <label class="check-item health"><input type="checkbox" data-h="눈 질환·민감 증상"><div><div class="check-t">현재 눈 질환 또는 민감 증상이 있어요</div><div class="check-s">결막염·다래끼·안구건조증 등</div></div></label>
-          <label class="check-item health"><input type="checkbox" data-h="펌제·글루·패치 알레르기"><div><div class="check-t">펌제·글루·아이패치 알레르기가 있어요</div></div></label>
-          <label class="check-item health"><input type="checkbox" data-h="콘택트렌즈 착용"><div><div class="check-t">현재 콘택트렌즈를 착용 중이에요</div></div></label>
-          <label class="check-item health"><input type="checkbox" data-h="임신·수유 중"><div><div class="check-t">임신 중이거나 수유 중이에요</div></div></label>
+        <label class="label">Check list · 시술 전 체크</label>
+        <div style="display:flex;flex-direction:column;gap:8px;" id="cChecklist">
+          ${PDF_CHECKLIST.map((it) => `
+            <div>
+              <div class="yn-row" data-k="${it.key}">
+                <div class="yn-q">${esc(it.q)}${it.sub ? `<div class="yn-sub">(${esc(it.sub)})</div>` : ""}</div>
+                <div class="yn-btns">
+                  <button type="button" class="yn-btn" data-v="Yes">Yes</button>
+                  <button type="button" class="yn-btn" data-v="No">No</button>
+                </div>
+              </div>
+              ${it.hasAllergyChoice ? `
+                <div class="allergy-choice">
+                  <label><input type="radio" name="cAllergyAct" value="stop_refund"><span>시술 중 알레르기 의심 시(부어오름, 따가움 등) 시술을 중단하고 환불 받겠습니다.</span></label>
+                  <label><input type="radio" name="cAllergyAct" value="continue"><span>시술 중 알레르기 의심 시(부어오름, 따가움 등) 시술을 계속 받겠습니다.</span></label>
+                </div>
+              ` : ""}
+              ${it.hasDetail ? `
+                <input class="input" id="cDiscomfort" style="margin-top:6px;" placeholder="불편한 점이 있으셨다면 간략히 적어주세요">
+              ` : ""}
+            </div>
+          `).join("")}
         </div>
       </div>
 
       <div class="field">
-        <label class="label">특이사항 / 원하시는 스타일</label>
-        <textarea class="textarea" id="cNote" placeholder="예: 왼쪽 눈이 민감해요, 자연스러운 컬 원해요"></textarea>
+        <label class="label">※ 시술 후 주의사항 ※</label>
+        <div class="notice-box">
+          ${PDF_AFTERCARE.map((line) => `<p>- ${esc(line)}</p>`).join("")}
+        </div>
       </div>
 
       <div class="field">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-          <label class="label" style="margin:0;">안내 사항 및 동의</label>
+          <label class="label" style="margin:0;">《시술 동의서》</label>
           <button type="button" class="btn btn-soft btn-sm" id="cAgreeAll">전체 동의</button>
         </div>
+        <div class="notice-box" style="margin-bottom:10px;">
+          <p style="font-weight:700;margin-bottom:8px;">본인 [ ${esc(cust.name)} ]은(는) 시술 내용에 있어 다음과 같은 사항에 동의합니다.</p>
+          ${PDF_AGREE_ITEMS.map((line) => `<p>${esc(line)}</p>`).join("")}
+        </div>
         <div class="check-list">
-          <label class="check-item"><input type="checkbox" id="cA1"><div><div class="check-t">[필수] 시술 안내 및 주의사항 확인</div><div class="check-s">개인 모질에 따라 유지력 차이가 있으며, 시술 후 4시간 동안 물기·사우나·유분 제품 사용을 피해 주세요.</div></div></label>
-          <label class="check-item"><input type="checkbox" id="cA2"><div><div class="check-t">[필수] 시술 중 불편함 즉시 알림 동의</div><div class="check-s">눈 시림·따가움 등이 느껴지면 바로 말씀해 주시는 것에 동의합니다.</div></div></label>
-          <label class="check-item"><input type="checkbox" id="cA3"><div><div class="check-t">[필수] 개인정보 수집·이용 동의</div><div class="check-s">예약 및 재방문 시술 이력 관리 목적으로 보관합니다.</div></div></label>
-          <label class="check-item"><input type="checkbox" id="cPhoto"><div><div class="check-t">[선택] 시술 사진 촬영 및 SNS 활용 동의</div><div class="check-s">인스타그램·블로그 포트폴리오용 눈 부위 사진 게시를 허용합니다.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="cA1"><div><div class="check-t">[필수] 위 주의사항 및 시술 동의서 1~3번을 모두 읽고 동의합니다.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="cPhoto"><div><div class="check-t">[선택] SNS 업로드(시술 사진 포트폴리오 활용)에 동의합니다.</div></div></label>
         </div>
       </div>
 
       <div class="field">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-          <label class="label" style="margin:0;">고객 전자 서명 * (손가락·애플펜슬)</label>
+          <label class="label" style="margin:0;">${todayISO()} · 성명 ${esc(cust.name)} · 서명 (인) *</label>
           <button type="button" class="btn btn-subtle btn-sm" id="cSigClear">지우기</button>
         </div>
         <div class="sig-box">
           <canvas id="cSigCanvas"></canvas>
-          <div class="sig-ph" id="cSigPh">여기에 서명해 주세요</div>
+          <div class="sig-ph" id="cSigPh">손가락 또는 애플펜슬로 서명해 주세요</div>
         </div>
       </div>
 
@@ -1243,18 +1441,30 @@
     $("#consentOverlay").classList.add("show");
     $("#cClose").onclick = () => $("#consentOverlay").classList.remove("show");
 
-    $$("#cMenus .chip").forEach((ch) => {
+    $$("#cRoutes .chip").forEach((ch) => {
       ch.onclick = () => {
-        const m = ch.dataset.m;
-        if (preMenus.has(m)) { preMenus.delete(m); ch.classList.remove("active"); }
-        else { preMenus.add(m); ch.classList.add("active"); }
+        selectedRoute = ch.dataset.r;
+        $$("#cRoutes .chip").forEach((x) => x.classList.toggle("active", x === ch));
+        $("#cRouteNote").classList.toggle("hidden", !(selectedRoute === "지인 소개" || selectedRoute === "기타"));
       };
     });
-    $$("#cHealth input").forEach((cb) => {
-      cb.onchange = () => cb.closest(".check-item").classList.toggle("yes", cb.checked);
+
+    $$("#cChecklist .yn-row").forEach((row) => {
+      const key = row.dataset.k;
+      row.querySelectorAll(".yn-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const val = btn.dataset.v;
+          answers[key] = val;
+          row.querySelectorAll(".yn-btn").forEach((b) => {
+            b.classList.remove("yes", "no");
+            if (b === btn) b.classList.add(val === "Yes" ? "yes" : "no");
+          });
+        };
+      });
     });
+
     $("#cAgreeAll").onclick = () => {
-      const boxes = ["#cA1","#cA2","#cA3","#cPhoto"].map((s) => $(s));
+      const boxes = ["#cA1","#cPhoto"].map((s) => $(s));
       const all = boxes.every((b) => b.checked);
       boxes.forEach((b) => { b.checked = !all; });
       $("#cAgreeAll").textContent = all ? "전체 동의" : "전체 해제";
@@ -1302,8 +1512,8 @@
 
     $("#cSave").onclick = async () => {
       const err = $("#cErr");
-      if (!$("#cA1").checked || !$("#cA2").checked || !$("#cA3").checked) {
-        err.textContent = "필수 동의 항목 3가지에 모두 체크해 주세요.";
+      if (!$("#cA1").checked) {
+        err.textContent = "필수 동의 항목에 체크해 주세요.";
         err.classList.add("show"); return;
       }
       if (!signed) {
@@ -1313,12 +1523,21 @@
       err.classList.remove("show");
       const now = new Date();
       const pad = (n) => String(n).padStart(2,"0");
+      const allergyRadio = document.querySelector('input[name="cAllergyAct"]:checked');
+      const healthFlags = PDF_CHECKLIST.filter((it) => answers[it.key] === "Yes").map((it) => it.q);
+      const birthVal = $("#cBirth").value.trim();
+      const routeNoteVal = $("#cRouteNote").value.trim();
       const rec = {
         id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,6),
         date: todayISO(),
-        menus: Array.from(preMenus),
-        healthFlags: $$("#cHealth input:checked").map((x) => x.dataset.h),
-        note: $("#cNote").value.trim(),
+        birthdate: birthVal,
+        visitRoute: selectedRoute,
+        visitRouteNote: (selectedRoute === "지인 소개" || selectedRoute === "기타") ? routeNoteVal : "",
+        checklist: { ...answers },
+        allergyAction: allergyRadio ? allergyRadio.value : "",
+        discomfortDetail: ($("#cDiscomfort").value || "").trim(),
+        healthFlags,
+        menus: cust.latestVisit && cust.latestVisit.menus ? cust.latestVisit.menus : [],
         photoConsent: $("#cPhoto").checked,
         signature: canvas.toDataURL("image/png"),
         createdAt: now.toISOString(),
@@ -1327,6 +1546,11 @@
       const obj = ensureChartObj(cust);
       obj.name = cust.name;
       obj.phone = cust.phone;
+      if (birthVal) obj.birthdate = birthVal;
+      if (selectedRoute) {
+        obj.visitRoute = selectedRoute;
+        obj.visitRouteNote = rec.visitRouteNote;
+      }
       obj.consents = Array.isArray(obj.consents) ? obj.consents : [];
       obj.consents.push(rec);
       const ok = await saveChart(cust.phoneDigits, obj);

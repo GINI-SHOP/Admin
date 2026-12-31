@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="지니샵 차트">
+<meta name="theme-color" content="#526A99">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<title>지니샵 차트·동의서</title>
+<style>
+  :root {
+    --ground: #F4F6FB;
+    --card: #FFFFFF;
+    --fill: #EDF0F6;
+    --fill-strong: #E1E6F0;
+    --text: #141821;
+    --quiet: #5E6677;
+    --faint: #969FAE;
+    --key: #526A99;
+    --key-soft: #E8EEF8;
+    --brand: #95ACD8;
+    --on-key: #FFFFFF;
+    --green: #1E8758;
+    --green-soft: #E6F5EE;
+    --amber: #B26A00;
+    --amber-soft: #FFF4E0;
+    --red: #C83E4D;
+    --red-soft: #FDECEE;
+    --line: rgba(20, 24, 33, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0F1217;
+      --card: #181C24;
+      --fill: rgba(255, 255, 255, 0.075);
+      --fill-strong: rgba(255, 255, 255, 0.13);
+      --text: #F2F4F8;
+      --quiet: #A6AEC0;
+      --faint: #6F7889;
+      --key: #95ACD8;
+      --key-soft: rgba(149, 172, 216, 0.17);
+      --on-key: #0F131D;
+      --green: #58C894;
+      --green-soft: rgba(88, 200, 148, 0.16);
+      --amber: #F0B44C;
+      --amber-soft: rgba(240, 180, 76, 0.16);
+      --red: #F07A86;
+      --red-soft: rgba(240, 122, 134, 0.16);
+      --line: rgba(255, 255, 255, 0.11);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--ground); color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    height: 100%;
+  }
+  .hidden { display: none !important; }
+
+  /* PIN Screen */
+  .pin-screen {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .pin-card {
+    width: 100%; max-width: 380px;
+    background: var(--card); border-radius: 26px;
+    padding: 32px 26px; text-align: center;
+    box-shadow: 0 12px 32px rgba(20, 24, 33, 0.08);
+  }
+  .pin-brand {
+    display: inline-block;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--key-soft); color: var(--key);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+    margin-bottom: 12px;
+  }
+  .pin-title { margin: 0 0 6px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .pin-sub { margin: 0 0 22px; font-size: 14px; color: var(--quiet); line-height: 1.45; }
+  .pin-input {
+    width: 100%; border: 0; border-radius: 14px;
+    background: var(--fill); color: var(--text);
+    font: inherit; font-size: 22px; font-weight: 700;
+    letter-spacing: 0.3em; text-align: center;
+    padding: 14px; outline: none; margin-bottom: 12px;
+  }
+  .pin-input:focus { box-shadow: 0 0 0 2px var(--key); }
+  .pin-err { color: var(--red); font-size: 13px; font-weight: 600; min-height: 20px; margin-bottom: 8px; }
+
+  /* Buttons & Inputs */
+  .btn {
+    appearance: none; border: 0; border-radius: 12px;
+    font: inherit; font-size: 14px; font-weight: 700;
+    min-height: 44px; padding: 0 15px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    text-decoration: none; white-space: nowrap;
+    transition: transform 120ms ease-out, opacity 120ms ease-out, background 140ms ease-out;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--key); color: var(--on-key); }
+  .btn-soft { background: var(--key-soft); color: var(--key); }
+  .btn-subtle { background: var(--fill); color: var(--text); }
+  .btn-danger { background: var(--red-soft); color: var(--red); }
+  .btn-danger.solid { background: var(--red); color: #FFF; }
+  .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+  .btn-block { width: 100%; }
+
+  .input, .textarea, .select {
+    appearance: none; -webkit-appearance: none;
+    width: 100%; border: 0; border-radius: 12px;
+    background: var(--fill); color: var(--text);
+    font: inherit; font-size: 15px; padding: 11px 13px;
+    min-height: 44px; outline: none;
+  }
+  .input:focus, .textarea:focus, .select:focus { box-shadow: 0 0 0 2px var(--key); }
+  .input::placeholder, .textarea::placeholder { color: var(--faint); }
+  .textarea { min-height: 76px; resize: vertical; line-height: 1.45; }
+
+  /* App Shell */
+  .app {
+    display: flex; flex-direction: column;
+    height: 100vh; max-height: 100vh;
+    overflow: hidden;
+  }
+  .topbar {
+    flex-shrink: 0;
+    height: 58px;
+    padding: 0 16px;
+    padding-top: env(safe-area-inset-top);
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .topbar-logo { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  .topbar-tag {
+    padding: 3px 9px; border-radius: 999px;
+    background: var(--key-soft); color: var(--key);
+    font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  }
+  .sync-dot {
+    width: 8px; height: 8px; border-radius: 999px;
+    background: var(--green); flex-shrink: 0;
+  }
+  .sync-dot.busy { background: var(--amber); }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+  .layout {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  /* Left Pane */
+  .sidebar {
+    background: var(--card);
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    min-height: 0; overflow: hidden;
+  }
+  .side-top { padding: 12px 12px 10px; border-bottom: 1px solid var(--line); }
+  .search-row { display: flex; gap: 6px; margin-bottom: 9px; }
+  .filter-row {
+    display: flex; gap: 6px; overflow-x: auto;
+    scrollbar-width: none; padding-bottom: 2px;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .fchip {
+    appearance: none; border: 0; border-radius: 999px;
+    background: var(--fill); color: var(--quiet);
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    padding: 6px 11px; white-space: nowrap; cursor: pointer;
+    flex-shrink: 0; min-height: 32px;
+  }
+  .fchip.active { background: var(--key); color: var(--on-key); }
+
+  .cust-list {
+    flex: 1; overflow-y: auto; padding: 8px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .cust-item {
+    width: 100%; border: 0; text-align: left;
+    background: transparent; color: var(--text);
+    border-radius: 14px; padding: 11px 12px;
+    margin-bottom: 3px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 3px;
+    transition: background 120ms ease-out;
+  }
+  .cust-item:hover { background: var(--fill); }
+  .cust-item.active { background: var(--key-soft); }
+  .cust-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .cust-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+  .cust-count { font-size: 12.5px; color: var(--key); font-weight: 700; }
+  .cust-meta { font-size: 12.5px; color: var(--quiet); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .cust-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+
+  .tag {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .tag-blue { background: var(--key-soft); color: var(--key); }
+  .tag-green { background: var(--green-soft); color: var(--green); }
+  .tag-amber { background: var(--amber-soft); color: var(--amber); }
+  .tag-red { background: var(--red-soft); color: var(--red); }
+  .tag-gray { background: var(--fill-strong); color: var(--quiet); }
+
+  /* Right Pane */
+  .main {
+    overflow-y: auto;
+    padding: 18px 20px calc(36px + env(safe-area-inset-bottom));
+    min-width: 0;
+  }
+  .empty-state {
+    height: 100%; min-height: 360px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; color: var(--quiet); gap: 10px; padding: 24px;
+  }
+  .empty-title { font-size: 17px; font-weight: 700; color: var(--text); }
+
+  .detail-wrap { max-width: 820px; margin: 0 auto; }
+  .back-btn { display: none; margin-bottom: 10px; }
+
+  .card {
+    background: var(--card); border-radius: 20px;
+    padding: 18px; margin-bottom: 14px;
+  }
+  .hero-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .hero-name { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hero-sub { margin: 4px 0 0; font-size: 14px; color: var(--quiet); }
+  .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stats-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    margin-top: 14px;
+  }
+  .stat {
+    background: var(--fill); border-radius: 14px; padding: 11px 12px;
+  }
+  .stat-k { font-size: 12px; color: var(--quiet); font-weight: 600; }
+  .stat-v { margin-top: 3px; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 12px;
+  }
+  .sec-title { margin: 0; font-size: 16px; font-weight: 700; }
+  .sec-desc { margin: -6px 0 12px; font-size: 12.5px; color: var(--quiet); }
+
+  /* Visit Card */
+  .visit-card {
+    background: var(--fill); border-radius: 16px;
+    padding: 14px; margin-bottom: 10px;
+  }
+  .visit-card:last-child { margin-bottom: 0; }
+  .visit-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap; margin-bottom: 8px;
+  }
+  .visit-date { font-size: 15px; font-weight: 800; }
+  .visit-info { font-size: 13px; color: var(--quiet); margin-bottom: 10px; line-height: 1.45; }
+  .chart-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin-bottom: 8px;
+  }
+  .mini-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--quiet); margin-bottom: 4px; }
+  .mini-input {
+    width: 100%; border: 0; border-radius: 10px;
+    background: var(--card); color: var(--text);
+    font: inherit; font-size: 14px; padding: 9px 10px;
+    outline: none; min-height: 40px;
+  }
+  .mini-input:focus { box-shadow: 0 0 0 2px var(--key); }
+  .mini-area {
+    width: 100%; border: 0; border-radius: 10px;
+    background: var(--card); color: var(--text);
+    font: inherit; font-size: 14px; padding: 9px 10px;
+    outline: none; min-height: 60px; resize: vertical; line-height: 1.4;
+  }
+  .mini-area:focus { box-shadow: 0 0 0 2px var(--key); }
+  .visit-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-top: 8px;
+  }
+  .save-hint { font-size: 12px; color: var(--quiet); }
+
+  /* Consent item */
+  .consent-row {
+    background: var(--fill); border-radius: 16px;
+    padding: 12px 14px; margin-bottom: 9px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .consent-row:last-child { margin-bottom: 0; }
+  .consent-main { min-width: 0; flex: 1; }
+  .consent-thumb {
+    width: 96px; height: 52px; border-radius: 10px;
+    background: #FFFFFF; border: 1px solid var(--line);
+    object-fit: contain; padding: 3px; flex-shrink: 0;
+  }
+
+  /* Overlay / Modals */
+  .overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(15, 18, 25, 0.55);
+    display: none; align-items: center; justify-content: center;
+    padding: 14px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    width: 100%; max-width: 680px; max-height: 92vh;
+    overflow-y: auto;
+    background: var(--card); color: var(--text);
+    border-radius: 24px; padding: 22px 20px;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.28);
+  }
+  .modal.fullscreen {
+    max-width: 760px; max-height: 95vh;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px;
+  }
+  .modal-title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .field { margin-bottom: 12px; }
+  .label { display: block; font-size: 13px; font-weight: 700; color: var(--quiet); margin-bottom: 5px; }
+  .field-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .check-list { display: flex; flex-direction: column; gap: 7px; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 11px;
+    padding: 11px 12px; border-radius: 13px;
+    background: var(--fill); cursor: pointer;
+  }
+  .check-item.health.yes { background: var(--amber-soft); }
+  .check-item input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    width: 22px; height: 22px; margin: 1px 0 0; flex-shrink: 0;
+    border-radius: 7px; border: 1.5px solid var(--faint); background: var(--card);
+    position: relative;
+  }
+  .check-item input[type="checkbox"]:checked { background: var(--key); border-color: var(--key); }
+  .check-item input[type="checkbox"]:checked::after {
+    content: ""; position: absolute; left: 6.5px; top: 3px;
+    width: 6px; height: 11px; border: solid var(--on-key);
+    border-width: 0 2.2px 2.2px 0; transform: rotate(45deg);
+  }
+  .check-item.health input[type="checkbox"]:checked { background: var(--amber); border-color: var(--amber); }
+  .check-item.health input[type="checkbox"]:checked::after { border-color: #FFF; }
+  .check-t { font-size: 14px; font-weight: 700; line-height: 1.35; }
+  .check-s { font-size: 12.5px; color: var(--quiet); margin-top: 2px; line-height: 1.4; }
+
+  .sig-box {
+    position: relative; height: 190px;
+    border-radius: 16px; background: #FFFFFF;
+    border: 1.5px dashed rgba(82, 106, 153, 0.4);
+    overflow: hidden; touch-action: none;
+  }
+  #cSigCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .sig-ph {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    pointer-events: none; color: #969FAE; font-size: 15px; font-weight: 500;
+  }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    appearance: none; border: 0; border-radius: 999px;
+    background: var(--fill); color: var(--text);
+    font: inherit; font-size: 13.5px; font-weight: 600;
+    padding: 8px 13px; cursor: pointer; min-height: 38px;
+  }
+  .chip.active { background: var(--key); color: var(--on-key); }
+
+  .err-box {
+    display: none; margin: 10px 0; padding: 11px 13px;
+    border-radius: 12px; background: var(--red-soft); color: var(--red);
+    font-size: 13.5px; font-weight: 600;
+  }
+  .err-box.show { display: block; }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #141821; color: #FFFFFF;
+    padding: 11px 18px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 700;
+    opacity: 0; pointer-events: none; z-index: 90;
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Responsive Phone */
+  @media (max-width: 859px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { border-right: 0; }
+    .app.mobile-detail .sidebar { display: none; }
+    .app:not(.mobile-detail) .main { display: none; }
+    .back-btn { display: inline-flex; }
+    .stats-row { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .stat-v { font-size: 15px; }
+    .chart-grid { grid-template-columns: 1fr 1fr; }
+    .field-2 { grid-template-columns: 1fr; }
+    .topbar-tag { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PIN LOGIN -->
+<div class="pin-screen" id="pinScreen">
+  <div class="pin-card">
+    <span class="pin-brand">GINI SHOP</span>
+    <h1 class="pin-title">지니샵 차트 · 전자동의서</h1>
+    <p class="pin-sub">예약 관리와 같은 관리자 비밀번호를 입력해 주세요.<br>예약·방문 기록이 자동으로 연동됩니다.</p>
+    <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••••" autocomplete="off">
+    <div class="pin-err" id="pinErr"></div>
+    <button class="btn btn-primary btn-block" id="btnPinLogin">차트 열기</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app hidden" id="appShell">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="sync-dot" id="syncDot" title="실시간 연동됨"></span>
+      <span class="topbar-logo">GINI SHOP</span>
+      <span class="topbar-tag">차트 · 전자동의서</span>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-subtle btn-sm" id="btnRefresh">새로고침</button>
+      <a class="btn btn-soft btn-sm" href="./">예약 관리</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-top">
+        <div class="search-row">
+          <input class="input" id="searchInput" type="search" placeholder="성함·연락처 검색" style="min-height:40px;font-size:14px;">
+          <button class="btn btn-primary btn-sm" id="btnNewCust" style="min-height:40px;">+ 신규</button>
+        </div>
+        <div class="filter-row">
+          <button type="button" class="fchip active" data-filter="all">전체</button>
+          <button type="button" class="fchip" data-filter="today">오늘 예약</button>
+          <button type="button" class="fchip" data-filter="noconsent">동의서 미작성</button>
+          <button type="button" class="fchip" data-filter="photo">촬영 동의</button>
+        </div>
+      </div>
+      <div class="cust-list" id="custList"></div>
+    </aside>
+
+    <main class="main" id="mainPane">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-title">고객을 선택해 주세요</div>
+        <div>왼쪽에서 고객님을 누르면 예약된 방문 날짜,<br>시술 차트, 전자동의서를 한 화면에서 관리할 수 있어요.</div>
+      </div>
+      <div class="detail-wrap hidden" id="detailWrap"></div>
+    </main>
+  </div>
+</div>
+
+<!-- CONSENT FORM MODAL (손님 전달용) -->
+<div class="overlay" id="consentOverlay" role="dialog" aria-modal="true">
+  <div class="modal fullscreen" id="consentModal"></div>
+</div>
+
+<!-- NEW CUSTOMER / MANUAL VISIT / DETAIL MODAL -->
+<div class="overlay" id="subOverlay" role="dialog" aria-modal="true">
+  <div class="modal" id="subModal"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const SB_URL = "https://gnakrxnxbaswowyzklax.supabase.co";
+  const SB_KEY = "sb_publishable_EkOG7rremHnsnprFxVYoSw_RRBzEzjE";
+  const SB_HEADERS = {
+    "apikey": SB_KEY,
+    "Authorization": "Bearer " + SB_KEY,
+    "Content-Type": "application/json"
+  };
+
+  let adminPin = "";
+  let rawKV = {};
+  let reservations = [];
+  let chartsByPhone = {}; // phoneDigits -> chartObj
+  let customers = []; // merged from reservations + charts
+  let selectedPhone = "";
+  let activeFilter = "all";
+  let menuNames = ["지니펌", "수분영양펌", "블랙톡스펌", "언더펌", "위+아래 펌", "속눈썹 연장", "제거"];
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const digits = (s) => String(s || "").replace(/\D/g, "");
+  const formatPhone = (raw) => {
+    const d = digits(raw).slice(0, 11);
+    if (d.length <= 3) return d;
+    if (d.length <= 7) return `${d.slice(0,3)}-${d.slice(3)}`;
+    return `${d.slice(0,3)}-${d.slice(3,d.length-4)}-${d.slice(d.length-4)}`;
+  };
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  };
+  const money = (n) => Number(n || 0).toLocaleString("ko-KR") + "원";
+
+  let toastTimer = null;
+  const toast = (msg) => {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  };
+
+  const setBusy = (b) => { $("#syncDot").classList.toggle("busy", !!b); };
+
+  async function sbRpc(fnName, body) {
+    const res = await fetch(`${SB_URL}/rest/v1/rpc/${fnName}`, {
+      method: "POST",
+      headers: SB_HEADERS,
+      body: JSON.stringify(body || {})
+    });
+    if (!res.ok) {
+      let msg = "요청 처리에 실패했습니다.";
+      try { const j = await res.json(); if (j && j.message) msg = j.message; } catch (_) {}
+      throw new Error(msg);
+    }
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  async function pullAll() {
+    setBusy(true);
+    try {
+      const obj = await sbRpc("gini_admin_get_all", { p_pin: adminPin });
+      rawKV = obj && typeof obj === "object" ? obj : {};
+      parseData();
+      renderSidebar();
+      if (selectedPhone) renderDetail();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveChart(phoneDigits, chartObj) {
+    setBusy(true);
+    try {
+      const key = `gini_v1_chart_${phoneDigits}`;
+      chartObj.updatedAt = new Date().toISOString();
+      chartsByPhone[phoneDigits] = chartObj;
+      await sbRpc("gini_admin_set", {
+        p_pin: adminPin,
+        p_key: key,
+        p_value: JSON.stringify(chartObj)
+      });
+      parseDataFromMemory();
+      renderSidebar();
+      return true;
+    } catch (e) {
+      toast("저장에 실패했어요. 네트워크를 확인해 주세요.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function parseData() {
+    reservations = [];
+    chartsByPhone = {};
+
+    // Read configured menus if available
+    try {
+      const cfg = rawKV["gini_v1_menus"] ? JSON.parse(rawKV["gini_v1_menus"]) : null;
+      if (Array.isArray(cfg) && cfg.length) {
+        menuNames = cfg.map((m) => m.name).filter(Boolean);
+      }
+    } catch (_) {}
+
+    Object.keys(rawKV).forEach((k) => {
+      const v = rawKV[k];
+      if (!v) return;
+      if (k.startsWith("gini_v1_res_") && k !== "gini_v1_res_index") {
+        try {
+          const r = JSON.parse(v);
+          if (r && r.date) reservations.push(r);
+        } catch (_) {}
+      } else if (k.startsWith("gini_v1_chart_")) {
+        const p = k.replace("gini_v1_chart_", "");
+        try {
+          const c = JSON.parse(v);
+          if (c && p) chartsByPhone[p] = c;
+        } catch (_) {}
+      }
+    });
+
+    parseDataFromMemory();
+  }
+
+  function parseDataFromMemory() {
+    const map = new Map();
+    const ensure = (p, fallbackName, fallbackPhone) => {
+      if (!p) return null;
+      if (!map.has(p)) {
+        const c = chartsByPhone[p] || {};
+        map.set(p, {
+          phoneDigits: p,
+          phone: c.phone || fallbackPhone || formatPhone(p),
+          name: c.name || fallbackName || "이름 없음",
+          memo: c.memo || "",
+          visitsMeta: c.visits && typeof c.visits === "object" ? c.visits : {},
+          manualVisits: Array.isArray(c.manualVisits) ? c.manualVisits : [],
+          consents: Array.isArray(c.consents) ? c.consents : [],
+          reservations: []
+        });
+      } else {
+        const item = map.get(p);
+        if ((!item.name || item.name === "이름 없음") && fallbackName) item.name = fallbackName;
+      }
+      return map.get(p);
+    };
+
+    reservations.forEach((r) => {
+      const p = digits(r.phone);
+      if (!p) return;
+      const c = ensure(p, r.name, r.phone);
+      if (c) c.reservations.push(r);
+    });
+
+    Object.keys(chartsByPhone).forEach((p) => {
+      const ch = chartsByPhone[p];
+      ensure(p, ch.name, ch.phone);
+    });
+
+    const t = todayISO();
+    customers = Array.from(map.values()).map((c) => {
+      // Combine reservation visits + manual visits
+      const visitList = [];
+      c.reservations.forEach((r) => {
+        const vid = `${r.date}_${r.time || "00:00"}`;
+        visitList.push({
+          vid,
+          type: "reservation",
+          date: r.date,
+          time: r.time || "",
+          status: r.status || "pending",
+          visitType: r.visitType === "returning" ? "재방문" : (r.visitType === "new" ? "신규" : ""),
+          menus: Array.isArray(r.menus) ? r.menus.map((m) => (typeof m === "string" ? m : m.name)).filter(Boolean) : [],
+          price: Number(r.totalPrice || r.price || 0),
+          payMethod: r.balanceMethod || r.payMethod || r.depositMethod || "",
+          customerNote: r.customerNote || r.memo || "",
+          meta: c.visitsMeta[vid] || {}
+        });
+      });
+      c.manualVisits.forEach((mv) => {
+        const vid = mv.vid || `manual_${mv.date}_${mv.id || ""}`;
+        visitList.push({
+          vid,
+          type: "manual",
+          date: mv.date,
+          time: mv.time || "",
+          status: "confirmed",
+          visitType: mv.visitType || "",
+          menus: Array.isArray(mv.menus) ? mv.menus : [],
+          price: Number(mv.price || 0),
+          payMethod: mv.payMethod || "",
+          customerNote: "",
+          meta: c.visitsMeta[vid] || mv.meta || {}
+        });
+      });
+
+      visitList.sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+      const activeVisits = visitList.filter((v) => v.status !== "cancelled");
+      const confirmedTotal = visitList.filter((v) => v.status === "confirmed").reduce((s, v) => s + (v.price || 0), 0);
+      const hasToday = visitList.some((v) => v.date === t && v.status !== "cancelled");
+      const latestConsent = [...c.consents].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0] || null;
+      const latestVisit = activeVisits[0] || visitList[0] || null;
+
+      return {
+        ...c,
+        visitList,
+        visitCount: activeVisits.length,
+        confirmedTotal,
+        hasToday,
+        latestVisit,
+        latestDate: latestVisit ? latestVisit.date : "",
+        hasConsent: c.consents.length > 0,
+        photoConsent: latestConsent ? !!latestConsent.photoConsent : false
+      };
+    });
+
+    customers.sort((a, b) => {
+      if (a.hasToday !== b.hasToday) return a.hasToday ? -1 : 1;
+      return (b.latestDate || "").localeCompare(a.latestDate || "") || (a.name || "").localeCompare(b.name || "");
+    });
+  }
+
+  function ensureChartObj(cust) {
+    return chartsByPhone[cust.phoneDigits]
+      ? JSON.parse(JSON.stringify(chartsByPhone[cust.phoneDigits]))
+      : {
+          phone: cust.phone,
+          name: cust.name,
+          memo: cust.memo || "",
+          visits: {},
+          manualVisits: [],
+          consents: []
+        };
+  }
+
+  function renderSidebar() {
+    const q = $("#searchInput").value.trim().toLowerCase();
+    const list = customers.filter((c) => {
+      if (activeFilter === "today" && !c.hasToday) return false;
+      if (activeFilter === "noconsent" && c.hasConsent) return false;
+      if (activeFilter === "photo" && !c.photoConsent) return false;
+      if (!q) return true;
+      return (c.name || "").toLowerCase().includes(q) || c.phoneDigits.includes(digits(q));
+    });
+
+    const box = $("#custList");
+    if (!list.length) {
+      box.innerHTML = `<div style="padding:36px 16px;text-align:center;color:var(--quiet);font-size:13.5px;line-height:1.5;">표시할 고객이 없어요.</div>`;
+      return;
+    }
+
+    box.innerHTML = list.map((c) => {
+      const isAct = c.phoneDigits === selectedPhone;
+      const bToday = c.hasToday ? `<span class="tag tag-blue">오늘</span>` : "";
+      const bCon = c.hasConsent
+        ? `<span class="tag tag-green">동의서 ${c.consents.length}</span>`
+        : `<span class="tag tag-amber">미작성</span>`;
+      const bPhoto = c.photoConsent ? `<span class="tag tag-gray">촬영 O</span>` : "";
+      return `
+        <button type="button" class="cust-item ${isAct ? "active" : ""}" data-phone="${esc(c.phoneDigits)}">
+          <div class="cust-top">
+            <span class="cust-name">${esc(c.name)} ${bToday}</span>
+            <span class="cust-count">${c.visitCount}회</span>
+          </div>
+          <div class="cust-meta">
+            <span>${esc(c.phone)}</span>
+            <span>${c.latestDate ? esc(c.latestDate) : "방문 전"}</span>
+          </div>
+          <div class="cust-badges">${bCon}${bPhoto}</div>
+        </button>
+      `;
+    }).join("");
+
+    $$("#custList .cust-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        selectedPhone = el.dataset.phone;
+        $("#appShell").classList.add("mobile-detail");
+        renderSidebar();
+        renderDetail();
+      });
+    });
+  }
+
+  const statusBadge = (s) => {
+    if (s === "confirmed") return `<span class="tag tag-green">확정</span>`;
+    if (s === "cancelled") return `<span class="tag tag-red">취소</span>`;
+    return `<span class="tag tag-amber">대기</span>`;
+  };
+  const payLabel = (p) => {
+    const map = { card: "카드", cash: "현금", bank: "계좌이체", siru: "시루", transfer: "계좌이체" };
+    return map[p] || (p ? p : "");
+  };
+
+  function renderDetail() {
+    const cust = customers.find((c) => c.phoneDigits === selectedPhone);
+    if (!cust) {
+      $("#emptyState").classList.remove("hidden");
+      $("#detailWrap").classList.add("hidden");
+      return;
+    }
+    $("#emptyState").classList.add("hidden");
+    $("#detailWrap").classList.remove("hidden");
+
+    const latestConsent = cust.consents.length
+      ? [...cust.consents].sort((a,b) => (b.createdAt||"").localeCompare(a.createdAt||""))[0]
+      : null;
+
+    const visitsHtml = cust.visitList.length
+      ? cust.visitList.map((v) => {
+          const m = v.meta || {};
+          const menusText = v.menus.length ? v.menus.join(", ") : "메뉴 미입력";
+          const payText = payLabel(v.payMethod);
+          return `
+            <div class="visit-card" data-vid="${esc(v.vid)}">
+              <div class="visit-head">
+                <span class="visit-date">${esc(v.date)} ${esc(v.time)}</span>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  ${v.type === "manual" ? `<span class="tag tag-gray">직접 추가</span>` : statusBadge(v.status)}
+                  ${v.visitType ? `<span class="tag ${v.visitType === "재방문" ? "tag-green" : "tag-blue"}">${esc(v.visitType)}</span>` : ""}
+                  ${payText ? `<span class="tag tag-gray">${esc(payText)}</span>` : ""}
+                </div>
+              </div>
+              <div class="visit-info">
+                <strong>${esc(menusText)}</strong>${v.price ? ` · ${money(v.price)}` : ""}
+                ${v.customerNote ? `<br>고객 메모: ${esc(v.customerNote)}` : ""}
+              </div>
+              <div class="chart-grid">
+                <div>
+                  <label class="mini-label">롯드</label>
+                  <input class="mini-input" data-f="rod" value="${esc(m.rod || "")}" placeholder="예: U컬 S">
+                </div>
+                <div>
+                  <label class="mini-label">연화시간</label>
+                  <input class="mini-input" data-f="softTime" value="${esc(m.softTime || "")}" placeholder="예: 1차 8분 / 2차 3분">
+                </div>
+                <div>
+                  <label class="mini-label">모질·특이</label>
+                  <input class="mini-input" data-f="lashes" value="${esc(m.lashes || "")}" placeholder="예: 얇음·오른쪽 꺾임">
+                </div>
+              </div>
+              <label class="mini-label">방문 시술 메모</label>
+              <textarea class="mini-area" data-f="memo" placeholder="다음 방문 때 참고할 디자인, 불편 반응, 유지력 메모">${esc(m.memo || "")}</textarea>
+              <div class="visit-foot">
+                <span class="save-hint">${m.updatedAt ? `저장됨 · ${esc(m.updatedAt.slice(0,16).replace("T"," "))}` : "작성 후 저장을 눌러 주세요"}</span>
+                <button type="button" class="btn btn-soft btn-sm" data-save-visit="${esc(v.vid)}">차트 저장</button>
+              </div>
+            </div>
+          `;
+        }).join("")
+      : `<div style="padding:20px;text-align:center;color:var(--quiet);font-size:13.5px;background:var(--fill);border-radius:14px;">아직 연결된 방문 기록이 없어요.<br>‘+ 방문 추가’로 직접 기록하거나 예약이 들어오면 자동으로 쌓여요.</div>`;
+
+    const consentsHtml = cust.consents.length
+      ? [...cust.consents].sort((a,b) => (b.createdAt||"").localeCompare(a.createdAt||"")).map((ct) => `
+          <div class="consent-row" data-cid="${esc(ct.id)}">
+            <div class="consent-main">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+                <strong style="font-size:14.5px;">${esc(ct.date)} 동의서</strong>
+                <span class="tag ${ct.photoConsent ? "tag-green" : "tag-gray"}">${ct.photoConsent ? "촬영 동의" : "촬영 미동의"}</span>
+                ${ct.healthFlags && ct.healthFlags.length ? `<span class="tag tag-amber">체크 ${ct.healthFlags.length}</span>` : ""}
+              </div>
+              <div style="font-size:12.5px;color:var(--quiet);">${esc(ct.menus && ct.menus.length ? ct.menus.join(", ") : "메뉴 미선택")} · ${esc(ct.createdAtLabel || "")}</div>
+            </div>
+            ${ct.signature ? `<img class="consent-thumb" src="${ct.signature}" alt="서명">` : ""}
+            <button type="button" class="btn btn-subtle btn-sm" data-open-consent="${esc(ct.id)}">보기</button>
+          </div>
+        `).join("")
+      : `<div style="padding:20px;text-align:center;color:var(--quiet);font-size:13.5px;background:var(--fill);border-radius:14px;">아직 작성된 전자동의서가 없어요.<br>위 <strong>‘전자동의서 받기’</strong> 버튼을 눌러 손님께 패드를 건네 주세요.</div>`;
+
+    $("#detailWrap").innerHTML = `
+      <button type="button" class="btn btn-subtle btn-sm back-btn" id="btnBackList">← 고객 목록</button>
+
+      <section class="card">
+        <div class="hero-head">
+          <div>
+            <h2 class="hero-name">
+              ${esc(cust.name)}
+              ${cust.visitCount >= 2 ? `<span class="tag tag-green">단골 · 재방문</span>` : `<span class="tag tag-blue">신규</span>`}
+            </h2>
+            <p class="hero-sub">${esc(cust.phone)} ${latestConsent ? `· 사진 활용 ${latestConsent.photoConsent ? "동의함" : "미동의"}` : ""}</p>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="btnTakeConsent">전자동의서 받기</button>
+          </div>
+        </div>
+        <div class="stats-row">
+          <div class="stat">
+            <div class="stat-k">총 방문</div>
+            <div class="stat-v">${cust.visitCount}회</div>
+          </div>
+          <div class="stat">
+            <div class="stat-k">확정 누적 매출</div>
+            <div class="stat-v">${money(cust.confirmedTotal)}</div>
+          </div>
+          <div class="stat">
+            <div class="stat-k">동의서</div>
+            <div class="stat-v">${cust.consents.length}건</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="sec-head">
+          <h3 class="sec-title">고객 기본 메모 (항상 보임)</h3>
+          <button type="button" class="btn btn-soft btn-sm" id="btnSaveMemo">메모 저장</button>
+        </div>
+        <textarea class="textarea" id="custMemoInput" placeholder="알레르기, 눈 시림, 선호 컬, 대화 메모 등 모든 방문에 참고할 내용을 적어 두세요.">${esc(cust.memo || "")}</textarea>
+      </section>
+
+      <section class="card">
+        <div class="sec-head">
+          <div>
+            <h3 class="sec-title">방문별 시술 차트 (${cust.visitList.length})</h3>
+          </div>
+          <button type="button" class="btn btn-subtle btn-sm" id="btnAddManualVisit">+ 방문 추가</button>
+        </div>
+        <p class="sec-desc">예약(Booking/Admin)에 등록된 방문 날짜가 자동으로 여기에 표시돼요.</p>
+        ${visitsHtml}
+      </section>
+
+      <section class="card">
+        <div class="sec-head">
+          <h3 class="sec-title">전자동의서 이력 (${cust.consents.length})</h3>
+        </div>
+        ${consentsHtml}
+      </section>
+    `;
+
+    const back = $("#btnBackList");
+    if (back) back.addEventListener("click", () => {
+      $("#appShell").classList.remove("mobile-detail");
+    });
+
+    $("#btnTakeConsent").addEventListener("click", () => openConsentModal(cust));
+    $("#btnAddManualVisit").addEventListener("click", () => openManualVisitModal(cust));
+
+    $("#btnSaveMemo").addEventListener("click", async () => {
+      const obj = ensureChartObj(cust);
+      obj.name = cust.name;
+      obj.phone = cust.phone;
+      obj.memo = $("#custMemoInput").value.trim();
+      const ok = await saveChart(cust.phoneDigits, obj);
+      if (ok) toast("고객 메모를 저장했어요.");
+    });
+
+    $$("[data-save-visit]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const vid = btn.dataset.saveVisit;
+        const card = btn.closest(".visit-card");
+        const meta = {
+          rod: card.querySelector('[data-f="rod"]').value.trim(),
+          softTime: card.querySelector('[data-f="softTime"]').value.trim(),
+          lashes: card.querySelector('[data-f="lashes"]').value.trim(),
+          memo: card.querySelector('[data-f="memo"]').value.trim(),
+          updatedAt: new Date().toISOString()
+        };
+        const obj = ensureChartObj(cust);
+        obj.name = cust.name;
+        obj.phone = cust.phone;
+        obj.visits = obj.visits && typeof obj.visits === "object" ? obj.visits : {};
+        obj.visits[vid] = meta;
+        const ok = await saveChart(cust.phoneDigits, obj);
+        if (ok) {
+          card.querySelector(".save-hint").textContent = `저장됨 · 방금 전`;
+          toast("방문 차트를 저장했어요.");
+        }
+      });
+    });
+
+    $$("[data-open-consent]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ct = cust.consents.find((x) => x.id === btn.dataset.openConsent);
+        if (ct) openConsentDetailModal(cust, ct);
+      });
+    });
+  }
+
+  // New Customer Modal
+  $("#btnNewCust").addEventListener("click", () => {
+    $("#subModal").innerHTML = `
+      <div class="modal-head">
+        <h3 class="modal-title">신규 고객 추가</h3>
+        <button type="button" class="btn btn-subtle btn-sm" id="subClose">닫기</button>
+      </div>
+      <div class="field"><label class="label">성함 *</label><input class="input" id="ncName" placeholder="예: 김지니"></div>
+      <div class="field"><label class="label">연락처 *</label><input class="input" id="ncPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13"></div>
+      <div class="field"><label class="label">메모</label><textarea class="textarea" id="ncMemo" placeholder="특이사항·선호 스타일"></textarea></div>
+      <div class="err-box" id="ncErr"></div>
+      <button type="button" class="btn btn-primary btn-block" id="ncSave">추가하고 차트 열기</button>
+    `;
+    $("#subOverlay").classList.add("show");
+    $("#subClose").onclick = () => $("#subOverlay").classList.remove("show");
+    $("#ncPhone").addEventListener("input", (e) => { e.target.value = formatPhone(e.target.value); });
+    $("#ncSave").onclick = async () => {
+      const name = $("#ncName").value.trim();
+      const phone = $("#ncPhone").value.trim();
+      const p = digits(phone);
+      const err = $("#ncErr");
+      if (!name) { err.textContent = "성함을 입력해 주세요."; err.classList.add("show"); return; }
+      if (p.length < 9) { err.textContent = "연락처를 정확히 입력해 주세요."; err.classList.add("show"); return; }
+      const existing = chartsByPhone[p] || { phone: formatPhone(p), name, memo: "", visits: {}, manualVisits: [], consents: [] };
+      existing.name = name;
+      existing.phone = formatPhone(p);
+      if ($("#ncMemo").value.trim()) existing.memo = $("#ncMemo").value.trim();
+      const ok = await saveChart(p, existing);
+      if (ok) {
+        $("#subOverlay").classList.remove("show");
+        selectedPhone = p;
+        $("#appShell").classList.add("mobile-detail");
+        renderSidebar();
+        renderDetail();
+        toast("고객 차트를 만들었어요.");
+      }
+    };
+  });
+
+  // Manual Visit Modal
+  function openManualVisitModal(cust) {
+    const picked = new Set();
+    $("#subModal").innerHTML = `
+      <div class="modal-head">
+        <h3 class="modal-title">${esc(cust.name)}님 방문 기록 추가</h3>
+        <button type="button" class="btn btn-subtle btn-sm" id="subClose">닫기</button>
+      </div>
+      <div class="field-2">
+        <div class="field"><label class="label">방문 날짜</label><input class="input" id="mvDate" type="date" value="${todayISO()}"></div>
+        <div class="field"><label class="label">시간</label><input class="input" id="mvTime" type="time" value="11:00"></div>
+      </div>
+      <div class="field">
+        <label class="label">시술 메뉴</label>
+        <div class="chip-row" id="mvMenus">
+          ${menuNames.map((m) => `<button type="button" class="chip" data-m="${esc(m)}">${esc(m)}</button>`).join("")}
+        </div>
+      </div>
+      <div class="field-2">
+        <div class="field"><label class="label">금액 (원)</label><input class="input" id="mvPrice" type="number" inputmode="numeric" placeholder="35000"></div>
+        <div class="field"><label class="label">결제수단</label>
+          <select class="select" id="mvPay">
+            <option value="">선택 안 함</option>
+            <option value="card">카드</option>
+            <option value="cash">현금</option>
+            <option value="bank">계좌이체</option>
+            <option value="siru">시루</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="mvSave">방문 기록 추가</button>
+    `;
+    $("#subOverlay").classList.add("show");
+    $("#subClose").onclick = () => $("#subOverlay").classList.remove("show");
+    $$("#mvMenus .chip").forEach((c) => {
+      c.onclick = () => {
+        const m = c.dataset.m;
+        if (picked.has(m)) { picked.delete(m); c.classList.remove("active"); }
+        else { picked.add(m); c.classList.add("active"); }
+      };
+    });
+    $("#mvSave").onclick = async () => {
+      const date = $("#mvDate").value || todayISO();
+      const time = $("#mvTime").value || "00:00";
+      const obj = ensureChartObj(cust);
+      obj.manualVisits = Array.isArray(obj.manualVisits) ? obj.manualVisits : [];
+      obj.manualVisits.push({
+        id: Date.now().toString(36),
+        vid: `manual_${date}_${time}_${Date.now().toString(36)}`,
+        date, time,
+        visitType: cust.visitCount >= 1 ? "재방문" : "신규",
+        menus: Array.from(picked),
+        price: Number($("#mvPrice").value || 0),
+        payMethod: $("#mvPay").value
+      });
+      const ok = await saveChart(cust.phoneDigits, obj);
+      if (ok) {
+        $("#subOverlay").classList.remove("show");
+        renderDetail();
+        toast("방문 기록을 추가했어요.");
+      }
+    };
+  }
+
+  // Receipt PNG generator
+  const buildReceiptPng = (cust, ct) => new Promise((resolve) => {
+    const W = 900, H = 1220;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    const rr = (x,y,w,h,r) => {
+      g.beginPath(); g.moveTo(x+r,y);
+      g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r);
+      g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
+    };
+    g.fillStyle = "#F4F6FB"; g.fillRect(0,0,W,H);
+    g.fillStyle = "#FFFFFF"; rr(40,40,W-80,H-80,28); g.fill();
+    g.fillStyle = "#526A99"; rr(40,40,W-80,126,28); g.fill(); g.fillRect(40,128,W-80,38);
+    g.fillStyle = "#FFFFFF"; g.font = "bold 36px Pretendard, sans-serif";
+    g.fillText("GINI SHOP 전자동의서", 84, 106);
+    g.font = "22px Pretendard, sans-serif"; g.fillStyle = "rgba(255,255,255,0.85)";
+    g.fillText(`작성 일시: ${ct.createdAtLabel || ct.date}`, 84, 144);
+    let y = 230;
+    const row = (k, v) => {
+      g.fillStyle = "#5E6677"; g.font = "600 22px Pretendard, sans-serif"; g.fillText(k, 84, y);
+      g.fillStyle = "#141821"; g.font = "600 24px Pretendard, sans-serif";
+      const s = String(v || "-");
+      if (s.length <= 26) { g.fillText(s, 270, y); y += 50; }
+      else { g.fillText(s.slice(0,26), 270, y); y += 34; g.fillText(s.slice(26,52), 270, y); y += 44; }
+    };
+    row("고객 성함", cust.name);
+    row("연락처", cust.phone);
+    row("시술 날짜", ct.date);
+    row("시술 메뉴", ct.menus && ct.menus.length ? ct.menus.join(", ") : "미선택");
+    y += 14; g.strokeStyle = "#E1E6F0"; g.lineWidth = 2; g.beginPath(); g.moveTo(84,y); g.lineTo(W-84,y); g.stroke(); y += 48;
+    row("건강 체크", ct.healthFlags && ct.healthFlags.length ? ct.healthFlags.join(", ") : "특이사항 없음");
+    row("고객 메모", ct.note || "없음");
+    y += 14; g.beginPath(); g.moveTo(84,y); g.lineTo(W-84,y); g.stroke(); y += 48;
+    row("필수 동의", "안내·안전·개인정보 전체 동의");
+    row("사진 활용", ct.photoConsent ? "동의함 (SNS·블로그)" : "미동의");
+    y += 38; g.fillStyle = "#5E6677"; g.font = "600 22px Pretendard, sans-serif"; g.fillText("고객 전자 서명", 84, y); y += 22;
+    g.fillStyle = "#FAFBFD"; g.strokeStyle = "#D1D9EA"; rr(84,y,W-168,220,18); g.fill(); g.stroke();
+    const img = new Image();
+    img.onload = () => {
+      g.drawImage(img, 110, y+18, W-220, 184);
+      g.fillStyle = "#5E6677"; g.font = "500 20px Pretendard, sans-serif";
+      g.fillText("위 내용을 충분히 안내받고 확인하였으며 자필 서명으로 동의합니다.", 84, H-96);
+      resolve(c.toDataURL("image/png"));
+    };
+    img.onerror = () => resolve(c.toDataURL("image/png"));
+    img.src = ct.signature;
+  });
+
+  // Consent Detail Modal
+  function openConsentDetailModal(cust, ct) {
+    const health = ct.healthFlags && ct.healthFlags.length ? ct.healthFlags.join(", ") : "특이사항 없음";
+    $("#subModal").innerHTML = `
+      <div class="modal-head">
+        <h3 class="modal-title">${esc(cust.name)}님 · ${esc(ct.date)} 동의서</h3>
+        <button type="button" class="btn btn-subtle btn-sm" id="subClose">닫기</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;font-size:14px;">
+        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;"><strong>시술 메뉴:</strong> ${esc(ct.menus && ct.menus.length ? ct.menus.join(", ") : "미선택")}</div>
+        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;"><strong>건강 체크:</strong> ${esc(health)}</div>
+        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;"><strong>메모:</strong> ${esc(ct.note || "없음")}</div>
+        <div style="background:var(--fill);padding:10px 12px;border-radius:12px;"><strong>사진 촬영·SNS 활용:</strong> ${ct.photoConsent ? "동의함" : "미동의"}</div>
+      </div>
+      <img src="${ct.signature}" alt="서명" style="width:100%;height:150px;object-fit:contain;background:#FFF;border-radius:14px;border:1px solid var(--line);padding:8px;margin-bottom:12px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <a class="btn btn-soft" id="cdDownload" href="#" download="지니샵_동의서_${esc(cust.name)}_${esc(ct.date)}.png">이미지 저장</a>
+        <button type="button" class="btn btn-danger" id="cdAskDel">삭제</button>
+      </div>
+      <div class="hidden" id="cdConfirm" style="margin-top:10px;padding:12px;border-radius:12px;background:var(--red-soft);color:var(--red);font-size:13px;font-weight:700;">
+        이 동의서를 삭제할까요?
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-subtle btn-sm" id="cdCancel">취소</button>
+          <button type="button" class="btn btn-danger solid btn-sm" id="cdYes">네, 삭제</button>
+        </div>
+      </div>
+    `;
+    $("#subOverlay").classList.add("show");
+    $("#subClose").onclick = () => $("#subOverlay").classList.remove("show");
+    buildReceiptPng(cust, ct).then((url) => { const a = $("#cdDownload"); if (a) a.href = url; });
+    $("#cdAskDel").onclick = () => $("#cdConfirm").classList.remove("hidden");
+    $("#cdCancel").onclick = () => $("#cdConfirm").classList.add("hidden");
+    $("#cdYes").onclick = async () => {
+      const obj = ensureChartObj(cust);
+      obj.consents = (obj.consents || []).filter((x) => x.id !== ct.id);
+      const ok = await saveChart(cust.phoneDigits, obj);
+      if (ok) {
+        $("#subOverlay").classList.remove("show");
+        renderDetail();
+        toast("동의서를 삭제했어요.");
+      }
+    };
+  }
+
+  // Customer-facing Consent Form Modal (iPad handover mode)
+  function openConsentModal(cust) {
+    const preMenus = new Set(cust.latestVisit && cust.latestVisit.menus ? cust.latestVisit.menus : []);
+    let signed = false;
+    let drawing = false;
+    let lastPt = null;
+
+    $("#consentModal").innerHTML = `
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">GINI SHOP 시술 전자동의서</h3>
+          <div style="font-size:13px;color:var(--quiet);margin-top:2px;">${esc(cust.name)}님 · ${esc(cust.phone)} · ${todayISO()}</div>
+        </div>
+        <button type="button" class="btn btn-subtle btn-sm" id="cClose">닫기</button>
+      </div>
+
+      <div class="field">
+        <label class="label">오늘 시술 메뉴</label>
+        <div class="chip-row" id="cMenus">
+          ${menuNames.map((m) => `<button type="button" class="chip ${preMenus.has(m) ? "active" : ""}" data-m="${esc(m)}">${esc(m)}</button>`).join("")}
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label">시술 전 건강·눈 상태 체크 (해당 시 체크)</label>
+        <div class="check-list" id="cHealth">
+          <label class="check-item health"><input type="checkbox" data-h="최근 3개월 내 눈 수술"><div><div class="check-t">최근 3개월 이내 눈 수술 경험이 있어요</div><div class="check-s">라식·라섹·쌍꺼풀 등</div></div></label>
+          <label class="check-item health"><input type="checkbox" data-h="눈 질환·민감 증상"><div><div class="check-t">현재 눈 질환 또는 민감 증상이 있어요</div><div class="check-s">결막염·다래끼·안구건조증 등</div></div></label>
+          <label class="check-item health"><input type="checkbox" data-h="펌제·글루·패치 알레르기"><div><div class="check-t">펌제·글루·아이패치 알레르기가 있어요</div></div></label>
+          <label class="check-item health"><input type="checkbox" data-h="콘택트렌즈 착용"><div><div class="check-t">현재 콘택트렌즈를 착용 중이에요</div></div></label>
+          <label class="check-item health"><input type="checkbox" data-h="임신·수유 중"><div><div class="check-t">임신 중이거나 수유 중이에요</div></div></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label">특이사항 / 원하시는 스타일</label>
+        <textarea class="textarea" id="cNote" placeholder="예: 왼쪽 눈이 민감해요, 자연스러운 컬 원해요"></textarea>
+      </div>
+
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <label class="label" style="margin:0;">안내 사항 및 동의</label>
+          <button type="button" class="btn btn-soft btn-sm" id="cAgreeAll">전체 동의</button>
+        </div>
+        <div class="check-list">
+          <label class="check-item"><input type="checkbox" id="cA1"><div><div class="check-t">[필수] 시술 안내 및 주의사항 확인</div><div class="check-s">개인 모질에 따라 유지력 차이가 있으며, 시술 후 4시간 동안 물기·사우나·유분 제품 사용을 피해 주세요.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="cA2"><div><div class="check-t">[필수] 시술 중 불편함 즉시 알림 동의</div><div class="check-s">눈 시림·따가움 등이 느껴지면 바로 말씀해 주시는 것에 동의합니다.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="cA3"><div><div class="check-t">[필수] 개인정보 수집·이용 동의</div><div class="check-s">예약 및 재방문 시술 이력 관리 목적으로 보관합니다.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="cPhoto"><div><div class="check-t">[선택] 시술 사진 촬영 및 SNS 활용 동의</div><div class="check-s">인스타그램·블로그 포트폴리오용 눈 부위 사진 게시를 허용합니다.</div></div></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <label class="label" style="margin:0;">고객 전자 서명 * (손가락·애플펜슬)</label>
+          <button type="button" class="btn btn-subtle btn-sm" id="cSigClear">지우기</button>
+        </div>
+        <div class="sig-box">
+          <canvas id="cSigCanvas"></canvas>
+          <div class="sig-ph" id="cSigPh">여기에 서명해 주세요</div>
+        </div>
+      </div>
+
+      <div class="err-box" id="cErr"></div>
+      <button type="button" class="btn btn-primary btn-block" id="cSave" style="min-height:52px;font-size:16px;">동의서 저장하기</button>
+    `;
+
+    $("#consentOverlay").classList.add("show");
+    $("#cClose").onclick = () => $("#consentOverlay").classList.remove("show");
+
+    $$("#cMenus .chip").forEach((ch) => {
+      ch.onclick = () => {
+        const m = ch.dataset.m;
+        if (preMenus.has(m)) { preMenus.delete(m); ch.classList.remove("active"); }
+        else { preMenus.add(m); ch.classList.add("active"); }
+      };
+    });
+    $$("#cHealth input").forEach((cb) => {
+      cb.onchange = () => cb.closest(".check-item").classList.toggle("yes", cb.checked);
+    });
+    $("#cAgreeAll").onclick = () => {
+      const boxes = ["#cA1","#cA2","#cA3","#cPhoto"].map((s) => $(s));
+      const all = boxes.every((b) => b.checked);
+      boxes.forEach((b) => { b.checked = !all; });
+      $("#cAgreeAll").textContent = all ? "전체 동의" : "전체 해제";
+    };
+
+    const canvas = $("#cSigCanvas");
+    const ctx = canvas.getContext("2d");
+    const setupCanvas = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = "#141821"; ctx.lineWidth = 2.8;
+    };
+    requestAnimationFrame(setupCanvas);
+
+    const pt = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+      drawing = true; lastPt = pt(e);
+      ctx.beginPath(); ctx.arc(lastPt.x, lastPt.y, 1.4, 0, Math.PI*2);
+      ctx.fillStyle = "#141821"; ctx.fill();
+      signed = true; $("#cSigPh").classList.add("hidden");
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drawing) return; e.preventDefault();
+      const p = pt(e);
+      ctx.beginPath(); ctx.moveTo(lastPt.x, lastPt.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      lastPt = p;
+    });
+    const end = () => { drawing = false; lastPt = null; };
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+
+    $("#cSigClear").onclick = () => {
+      const r = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, r.width, r.height);
+      signed = false; $("#cSigPh").classList.remove("hidden");
+    };
+
+    $("#cSave").onclick = async () => {
+      const err = $("#cErr");
+      if (!$("#cA1").checked || !$("#cA2").checked || !$("#cA3").checked) {
+        err.textContent = "필수 동의 항목 3가지에 모두 체크해 주세요.";
+        err.classList.add("show"); return;
+      }
+      if (!signed) {
+        err.textContent = "고객 전자 서명을 입력해 주세요.";
+        err.classList.add("show"); return;
+      }
+      err.classList.remove("show");
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2,"0");
+      const rec = {
+        id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,6),
+        date: todayISO(),
+        menus: Array.from(preMenus),
+        healthFlags: $$("#cHealth input:checked").map((x) => x.dataset.h),
+        note: $("#cNote").value.trim(),
+        photoConsent: $("#cPhoto").checked,
+        signature: canvas.toDataURL("image/png"),
+        createdAt: now.toISOString(),
+        createdAtLabel: `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
+      };
+      const obj = ensureChartObj(cust);
+      obj.name = cust.name;
+      obj.phone = cust.phone;
+      obj.consents = Array.isArray(obj.consents) ? obj.consents : [];
+      obj.consents.push(rec);
+      const ok = await saveChart(cust.phoneDigits, obj);
+      if (ok) {
+        $("#consentOverlay").classList.remove("show");
+        renderDetail();
+        toast("동의서가 차트에 저장됐어요!");
+      }
+    };
+  }
+
+  // Events
+  $("#searchInput").addEventListener("input", renderSidebar);
+  $$(".fchip").forEach((b) => {
+    b.addEventListener("click", () => {
+      activeFilter = b.dataset.filter;
+      $$(".fchip").forEach((x) => x.classList.toggle("active", x === b));
+      renderSidebar();
+    });
+  });
+  $("#btnRefresh").addEventListener("click", async () => {
+    await pullAll();
+    toast("최신 예약·차트를 불러왔어요.");
+  });
+  $("#subOverlay").addEventListener("click", (e) => {
+    if (e.target === $("#subOverlay")) $("#subOverlay").classList.remove("show");
+  });
+
+  // Login
+  async function tryLogin(pin) {
+    $("#pinErr").textContent = "";
+    try {
+      adminPin = pin;
+      await pullAll();
+      try { sessionStorage.setItem("gini_chart_pin", pin); } catch (_) {}
+      $("#pinScreen").classList.add("hidden");
+      $("#appShell").classList.remove("hidden");
+      if (customers.length && window.innerWidth >= 860 && !selectedPhone) {
+        selectedPhone = customers[0].phoneDigits;
+        renderSidebar();
+        renderDetail();
+      }
+    } catch (e) {
+      adminPin = "";
+      $("#pinErr").textContent = "비밀번호가 맞지 않아요. 다시 확인해 주세요.";
+    }
+  }
+  $("#btnPinLogin").addEventListener("click", () => {
+    const p = $("#pinInput").value.trim();
+    if (!p) { $("#pinErr").textContent = "비밀번호를 입력해 주세요."; return; }
+    tryLogin(p);
+  });
+  $("#pinInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("#btnPinLogin").click();
+  });
+
+  // Auto-restore PIN in same session
+  try {
+    const saved = sessionStorage.getItem("gini_chart_pin");
+    if (saved) tryLogin(saved);
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

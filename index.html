@@ -2297,6 +2297,7 @@ textarea.input {
     weekendRemovedSlots: [],
     dateSlotOverrides: {}, // { "YYYY-MM-DD": ["10:00", ...] }
     dateRemovedOverrides: {}, // { "YYYY-MM-DD": ["17:00", ...] }
+    dateAddedOverrides: {}, // { "YYYY-MM-DD": ["12:00", ...] }
     weekdayOpen: "10:00",
     weekdayClose: "17:00",
     weekendOpen: "10:00",
@@ -2396,6 +2397,7 @@ textarea.input {
       weekendRemovedSlots: Array.isArray(saved.weekendRemovedSlots) ? saved.weekendRemovedSlots : [],
       dateSlotOverrides: saved.dateSlotOverrides && typeof saved.dateSlotOverrides === "object" ? saved.dateSlotOverrides : {},
       dateRemovedOverrides: saved.dateRemovedOverrides && typeof saved.dateRemovedOverrides === "object" ? saved.dateRemovedOverrides : {},
+      dateAddedOverrides: saved.dateAddedOverrides && typeof saved.dateAddedOverrides === "object" ? saved.dateAddedOverrides : {},
       weekdayOpen: saved.weekdayOpen || DEFAULT_SCHEDULE.weekdayOpen,
       weekdayClose: saved.weekdayClose || DEFAULT_SCHEDULE.weekdayClose,
       weekendOpen: saved.weekendOpen || DEFAULT_SCHEDULE.weekendOpen,
@@ -5862,7 +5864,7 @@ textarea.input {
   if (_admTopNav) _admTopNav.style.display = "none";
 
   // Auto-update detector for iOS Safari / Home Screen cache
-  const APP_VERSION = "20261231-1115";
+  const APP_VERSION = "20261231-1117";
   let _updateBannerShown = false;
   function showUpdateBanner(newVer) {
     if (_updateBannerShown) return;

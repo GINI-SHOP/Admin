@@ -1113,11 +1113,15 @@
                 <tr><th>시술 날짜</th><th>시술 내용</th><th>비고</th></tr>
               </thead>
               <tbody>
-                ${cust.visitList.map((v) => {
+                ${[...cust.visitList].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map((v) => {
                   const m = v.meta || {};
-                  const content = [v.menus.join(", ") || "메뉴 미입력", m.rod ? `롯드 ${m.rod}` : "", m.softTime ? `연화 ${m.softTime}` : ""].filter(Boolean).join(" · ");
-                  const note = [v.status === "cancelled" ? "취소" : "", v.visitType || "", payLabel(v.payMethod), m.memo || ""].filter(Boolean).join(" · ");
-                  return `<tr><td>${esc(v.date)}</td><td>${esc(content)}</td><td>${esc(note || "-")}</td></tr>`;
+                  const mainText = v.menus.length
+                    ? [v.menus.join(", "), m.rod ? `롯드 ${m.rod}` : "", m.softTime ? `연화 ${m.softTime}` : ""].filter(Boolean).join(" · ")
+                    : (m.memo || m.rod || "-");
+                  const extraNote = v.menus.length
+                    ? [v.status === "cancelled" ? "취소" : "", v.visitType || "", payLabel(v.payMethod), m.memo || ""].filter(Boolean).join(" · ")
+                    : [v.status === "cancelled" ? "취소" : "", v.visitType || "", payLabel(v.payMethod), m.softTime ? `연화 ${m.softTime}` : ""].filter(Boolean).join(" · ");
+                  return `<tr><td>${esc(v.date)}</td><td>${esc(mainText)}</td><td>${esc(extraNote || "-")}</td></tr>`;
                 }).join("")}
               </tbody>
             </table>

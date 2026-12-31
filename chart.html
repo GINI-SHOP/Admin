@@ -333,6 +333,36 @@
   .allergy-choice input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--key); flex-shrink: 0; }
   .memo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
   @media (max-width: 560px) { .memo-grid { grid-template-columns: 1fr; } }
+  .cat-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    padding: 4px; background: var(--fill); border-radius: 12px;
+    margin-bottom: 10px;
+  }
+  .cat-btn {
+    appearance: none; border: 0; background: transparent; color: var(--quiet);
+    font: inherit; font-size: 13px; font-weight: 700;
+    min-height: 36px; border-radius: 9px; cursor: pointer;
+    transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  }
+  .cat-btn.active {
+    background: var(--card); color: var(--key);
+    box-shadow: 0 2px 6px rgba(20, 24, 33, 0.08);
+  }
+  .tag-brow { background: #F1EAFD; color: #6741B8; }
+  @media (prefers-color-scheme: dark) {
+    .tag-brow { background: rgba(154, 118, 232, 0.2); color: #CBB3FF; }
+  }
+  .cat-toggle-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .cat-pill {
+    appearance: none; border: 1px solid var(--line); background: var(--fill); color: var(--quiet);
+    font: inherit; font-size: 12px; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .cat-pill.on-shop { background: var(--key-soft); color: var(--key); border-color: rgba(82,106,153,0.3); }
+  .cat-pill.on-brow { background: #F1EAFD; color: #6741B8; border-color: rgba(103,65,184,0.3); }
+  @media (prefers-color-scheme: dark) {
+    .cat-pill.on-brow { background: rgba(154, 118, 232, 0.22); color: #CBB3FF; border-color: rgba(203,179,255,0.35); }
+  }
   .mini-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--quiet); margin-bottom: 4px; }
   .mini-input {
     width: 100%; border: 0; border-radius: 10px;
@@ -505,6 +535,11 @@
   <div class="layout">
     <aside class="sidebar">
       <div class="side-top">
+        <div class="cat-bar" id="catBar">
+          <button type="button" class="cat-btn active" data-cat="all">전체</button>
+          <button type="button" class="cat-btn" data-cat="지니샵">지니샵</button>
+          <button type="button" class="cat-btn" data-cat="지니브로우">지니브로우</button>
+        </div>
         <div class="search-row">
           <input class="input" id="searchInput" type="search" placeholder="성함·연락처 검색" style="min-height:40px;font-size:14px;">
           <button class="btn btn-primary btn-sm" id="btnNewCust" style="min-height:40px;">+ 신규</button>
@@ -560,6 +595,7 @@
   let customers = []; // merged from reservations + charts
   let selectedPhone = "";
   let activeFilter = "all";
+  let activeCategory = "all";
   let menuNames = ["지니펌", "수분영양펌", "블랙톡스펌", "언더펌", "위+아래 펌", "속눈썹 연장", "제거"];
 
   const $ = (s) => document.querySelector(s);
@@ -711,6 +747,20 @@
     "3. 속눈썹 펌 시술 시 눈에 약간의 충혈 현상이 있을 수 있으며 시술 전 수면 부족, 극도의 눈의 피로, 안과 진료를 받은 경우 이와 같은 상황이 발생했을 경우 뷰티샵(지니샵)에 책임을 묻지 않겠습니다."
   ];
 
+  const inferCategories = (visitList, savedCats) => {
+    if (Array.isArray(savedCats) && savedCats.length) return savedCats;
+    const set = new Set();
+    (visitList || []).forEach((v) => {
+      (v.menus || []).forEach((m) => {
+        const s = String(m || "");
+        if (/브로우|눈썹|리프트/.test(s)) set.add("지니브로우");
+        else set.add("지니샵");
+      });
+    });
+    if (!set.size) set.add("지니샵");
+    return Array.from(set);
+  };
+
   function parseDataFromMemory() {
     const map = new Map();
     const ensure = (p, fallbackName, fallbackPhone) => {
@@ -727,6 +777,7 @@
           firstRod: c.firstRod || "",
           eyeShape: c.eyeShape || "",
           memo: c.memo || "",
+          savedCategories: Array.isArray(c.categories) ? c.categories : null,
           etcItems: Array.isArray(c.etcItems) ? c.etcItems : [],
           serumBuy: c.serumBuy || "",
           snsMemo: c.snsMemo || "",
@@ -800,8 +851,10 @@
 
       const hasReturningFlag = visitList.some((v) => v.visitType === "재방문");
       const isReturning = activeVisits.length >= 2 || hasReturningFlag;
+      const categories = inferCategories(visitList, c.savedCategories);
       return {
         ...c,
+        categories,
         visitList,
         visitCount: activeVisits.length,
         isReturning,
@@ -836,6 +889,7 @@
   function renderSidebar() {
     const q = $("#searchInput").value.trim().toLowerCase();
     const list = customers.filter((c) => {
+      if (activeCategory !== "all" && !(c.categories || []).includes(activeCategory)) return false;
       if (activeFilter === "today" && !c.hasToday) return false;
       if (activeFilter === "noconsent" && c.hasConsent) return false;
       if (activeFilter === "photo" && !c.photoConsent) return false;
@@ -856,6 +910,9 @@
         ? `<span class="tag tag-green">동의서 ${c.consents.length}</span>`
         : `<span class="tag tag-amber">미작성</span>`;
       const bPhoto = c.photoConsent ? `<span class="tag tag-gray">촬영 O</span>` : "";
+      const bCat = activeCategory === "all"
+        ? (c.categories || []).map((k) => `<span class="tag ${k === "지니브로우" ? "tag-brow" : "tag-gray"}">${esc(k)}</span>`).join("")
+        : "";
       return `
         <button type="button" class="cust-item ${isAct ? "active" : ""}" data-phone="${esc(c.phoneDigits)}">
           <div class="cust-top">
@@ -866,7 +923,7 @@
             <span>${esc(c.phone)}</span>
             <span>${c.latestDate ? esc(c.latestDate) : "방문 전"}</span>
           </div>
-          <div class="cust-badges">${bCon}${bPhoto}</div>
+          <div class="cust-badges">${bCat}${bCon}${bPhoto}</div>
         </button>
       `;
     }).join("");
@@ -977,6 +1034,10 @@
               ${cust.isReturning ? `<span class="tag tag-green">${cust.visitCount >= 2 ? "단골 · 재방문" : "재방문"}</span>` : `<span class="tag tag-blue">신규</span>`}
             </h2>
             <p class="hero-sub">${esc(cust.phone)} ${latestConsent ? `· 사진 활용 ${latestConsent.photoConsent ? "동의함" : "미동의"}` : ""}</p>
+            <div class="cat-toggle-row" id="heroCatRow">
+              <button type="button" class="cat-pill ${(cust.categories || []).includes("지니샵") ? "on-shop" : ""}" data-cat-toggle="지니샵">지니샵</button>
+              <button type="button" class="cat-pill ${(cust.categories || []).includes("지니브로우") ? "on-brow" : ""}" data-cat-toggle="지니브로우">지니브로우</button>
+            </div>
           </div>
           <div class="hero-actions">
             <button type="button" class="btn btn-primary" id="btnTakeConsent">전자동의서 받기</button>
@@ -1081,6 +1142,25 @@
     $("#btnTakeConsent").addEventListener("click", () => openConsentModal(cust));
     $("#btnAddManualVisit").addEventListener("click", () => openManualVisitModal(cust));
 
+    $$("#heroCatRow [data-cat-toggle]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const target = btn.dataset.catToggle;
+        const cur = new Set(cust.categories || []);
+        if (cur.has(target) && cur.size > 1) cur.delete(target);
+        else cur.add(target);
+        const obj = ensureChartObj(cust);
+        obj.name = cust.name;
+        obj.phone = cust.phone;
+        obj.categories = Array.from(cur);
+        const ok = await saveChart(cust.phoneDigits, obj);
+        if (ok) {
+          renderSidebar();
+          renderDetail();
+          toast(`${Array.from(cur).join(" · ")} 분류로 저장했어요.`);
+        }
+      });
+    });
+
     const etcSet = new Set(cust.etcItems || []);
     $$("#custEtcChips .chip").forEach((ch) => {
       ch.addEventListener("click", () => {
@@ -1141,10 +1221,18 @@
 
   // New Customer Modal
   $("#btnNewCust").addEventListener("click", () => {
+    const ncCats = new Set([activeCategory === "지니브로우" ? "지니브로우" : "지니샵"]);
     $("#subModal").innerHTML = `
       <div class="modal-head">
         <h3 class="modal-title">신규 고객 추가</h3>
         <button type="button" class="btn btn-subtle btn-sm" id="subClose">닫기</button>
+      </div>
+      <div class="field">
+        <label class="label">카테고리</label>
+        <div class="chip-row" id="ncCatRow">
+          <button type="button" class="chip ${ncCats.has("지니샵") ? "active" : ""}" data-ncat="지니샵">지니샵</button>
+          <button type="button" class="chip ${ncCats.has("지니브로우") ? "active" : ""}" data-ncat="지니브로우">지니브로우</button>
+        </div>
       </div>
       <div class="field"><label class="label">성함 *</label><input class="input" id="ncName" placeholder="예: 김지니"></div>
       <div class="field"><label class="label">연락처 *</label><input class="input" id="ncPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13"></div>
@@ -1154,6 +1242,14 @@
     `;
     $("#subOverlay").classList.add("show");
     $("#subClose").onclick = () => $("#subOverlay").classList.remove("show");
+    $$("#ncCatRow .chip").forEach((c) => {
+      c.onclick = () => {
+        const k = c.dataset.ncat;
+        if (ncCats.has(k) && ncCats.size > 1) ncCats.delete(k);
+        else ncCats.add(k);
+        $$("#ncCatRow .chip").forEach((x) => x.classList.toggle("active", ncCats.has(x.dataset.ncat)));
+      };
+    });
     $("#ncPhone").addEventListener("input", (e) => { e.target.value = formatPhone(e.target.value); });
     $("#ncSave").onclick = async () => {
       const name = $("#ncName").value.trim();
@@ -1165,6 +1261,7 @@
       const existing = chartsByPhone[p] || { phone: formatPhone(p), name, memo: "", visits: {}, manualVisits: [], consents: [] };
       existing.name = name;
       existing.phone = formatPhone(p);
+      existing.categories = Array.from(ncCats);
       if ($("#ncMemo").value.trim()) existing.memo = $("#ncMemo").value.trim();
       const ok = await saveChart(p, existing);
       if (ok) {
@@ -1590,6 +1687,13 @@
 
   // Events
   $("#searchInput").addEventListener("input", renderSidebar);
+  $$("#catBar .cat-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      activeCategory = b.dataset.cat;
+      $$("#catBar .cat-btn").forEach((x) => x.classList.toggle("active", x === b));
+      renderSidebar();
+    });
+  });
   $$(".fchip").forEach((b) => {
     b.addEventListener("click", () => {
       activeFilter = b.dataset.filter;

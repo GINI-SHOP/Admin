@@ -292,11 +292,21 @@
   .yn-btn.yes { background: var(--amber-soft); color: var(--amber); border-color: rgba(178,106,0,0.3); }
   .yn-btn.no { background: var(--key-soft); color: var(--key); border-color: rgba(82,106,153,0.3); }
   .notice-box {
-    background: var(--fill); border-radius: 14px; padding: 13px 14px;
-    font-size: 13px; line-height: 1.6; color: var(--text);
+    background: var(--fill); border-radius: 14px; padding: 14px 16px;
+    font-size: 13.5px; line-height: 1.6; color: var(--text);
   }
-  .notice-box p { margin: 0 0 6px; }
+  .notice-box p { margin: 0 0 10px; }
   .notice-box p:last-child { margin-bottom: 0; }
+  .notice-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 0 0 10px; margin: 0 0 10px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .notice-item:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+  .notice-dot { color: var(--key); font-weight: 800; line-height: 1.5; flex-shrink: 0; }
+  .notice-text { flex: 1; min-width: 0; }
+  .notice-main { font-size: 13.5px; font-weight: 600; line-height: 1.5; }
+  .notice-tip { font-size: 12.5px; color: var(--quiet); line-height: 1.45; margin-top: 2px; }
   .log-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .log-table {
     width: 100%; border-collapse: collapse; font-size: 13px;
@@ -685,11 +695,11 @@
     { key: "eyeClinic6m", q: "최근 6개월 이내 안과 치료를 받으신 경험이 있나요?", sub: "라식 또는 라섹 및 이외 시술 포함" }
   ];
   const PDF_AFTERCARE = [
-    "시술 직후 3시간은 세안을 하지 않습니다. (고정하는 시간이 예쁜 컬을 오래 유지합니다.)",
-    "눈을 비비거나 문지르는 행동은 컬이 풀리거나 틀어질 수 있으며, 자극으로 인한 모 빠짐 현상이 있을 수 있습니다.",
-    "뷰러 사용 금지 / 마스카라는 가급적 당일은 피해주세요. (오일 클렌징 제품을 사용하면 컬이 금방 풀릴 수 있어요.)",
-    "찜질방, 목욕탕 등 덥고 습한 곳을 2~3일 정도 피해 주세요.",
-    "펌은 건강모, 솜털, 모두 파마가 되며, 시간이 지나면 이중 컬이 생길 수가 있으며 이는 자연스러운 현상입니다."
+    { main: "시술 직후 3시간은 세안을 하지 않습니다.", tip: "고정하는 시간이 예쁜 컬을 오래 유지합니다." },
+    { main: "눈을 비비거나 문지르는 행동은 피해 주세요.", tip: "컬이 풀리거나 틀어질 수 있으며, 자극으로 인한 모 빠짐 현상이 있을 수 있습니다." },
+    { main: "뷰러 사용 금지 / 마스카라는 가급적 당일은 피해주세요.", tip: "오일 클렌징 제품을 사용하면 컬이 금방 풀릴 수 있어요." },
+    { main: "찜질방, 목욕탕 등 덥고 습한 곳을 2~3일 정도 피해 주세요.", tip: "" },
+    { main: "펌은 건강모, 솜털 모두 파마가 됩니다.", tip: "시간이 지나면 이중 컬이 생길 수가 있으며 이는 자연스러운 현상입니다." }
   ];
   const PDF_AGREE_ITEMS = [
     "1. 안내받은 주의사항 및 준수 사항을 철저히 지키겠습니다.",
@@ -1286,7 +1296,7 @@
   // Consent Detail Modal
   function openConsentDetailModal(cust, ct) {
     const checkHtml = ct.checklist && typeof ct.checklist === "object"
-      ? PDF_CHECKLIST.map((it) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;"><span>${esc(it.q)}</span><strong style="color:${ct.checklist[it.key] === "Yes" ? "var(--amber)" : "var(--key)"};flex-shrink:0;">${esc(ct.checklist[it.key] || "-")}</strong></div>`).join("")
+      ? PDF_CHECKLIST.map((it) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;"><span>• ${esc(it.q)}</span><strong style="color:${ct.checklist[it.key] === "Yes" ? "var(--amber)" : "var(--key)"};flex-shrink:0;">${esc(ct.checklist[it.key] || "-")}</strong></div>`).join("")
       : `<div>${esc(ct.healthFlags && ct.healthFlags.length ? ct.healthFlags.join(", ") : "특이사항 없음")}</div>`;
     $("#subModal").innerHTML = `
       <div class="modal-head">
@@ -1381,7 +1391,7 @@
           ${PDF_CHECKLIST.map((it) => `
             <div>
               <div class="yn-row" data-k="${it.key}">
-                <div class="yn-q">${esc(it.q)}${it.sub ? `<div class="yn-sub">(${esc(it.sub)})</div>` : ""}</div>
+                <div class="yn-q">• ${esc(it.q)}${it.sub ? `<div class="yn-sub">(${esc(it.sub)})</div>` : ""}</div>
                 <div class="yn-btns">
                   <button type="button" class="yn-btn" data-v="Yes">Yes</button>
                   <button type="button" class="yn-btn" data-v="No">No</button>
@@ -1404,7 +1414,15 @@
       <div class="field">
         <label class="label">※ 시술 후 주의사항 ※</label>
         <div class="notice-box">
-          ${PDF_AFTERCARE.map((line) => `<p>- ${esc(line)}</p>`).join("")}
+          ${PDF_AFTERCARE.map((item) => `
+            <div class="notice-item">
+              <span class="notice-dot">•</span>
+              <div class="notice-text">
+                <div class="notice-main">${esc(item.main)}</div>
+                ${item.tip ? `<div class="notice-tip">${esc(item.tip)}</div>` : ""}
+              </div>
+            </div>
+          `).join("")}
         </div>
       </div>
 

@@ -573,8 +573,12 @@
     return `${d.slice(0,3)}-${d.slice(3,d.length-4)}-${d.slice(d.length-4)}`;
   };
   const todayISO = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    } catch (_) {
+      const d = new Date(Date.now() + 9 * 60 * 60 * 1000);
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`;
+    }
   };
   const money = (n) => Number(n || 0).toLocaleString("ko-KR") + "원";
   const calcResPrice = (r) => {
@@ -1377,6 +1381,10 @@
           </div>
         </div>
         <div style="margin-top:10px;">
+          <label class="mini-label">방문일 (오늘 날짜 자동)</label>
+          <input class="input" id="cVisitDate" type="date" value="${todayISO()}">
+        </div>
+        <div style="margin-top:10px;">
           <label class="mini-label">방문 경로</label>
           <div class="chip-row" id="cRoutes">
             ${routes.map((r) => `<button type="button" class="chip ${selectedRoute === r ? "active" : ""}" data-r="${esc(r)}">${esc(r)}</button>`).join("")}
@@ -1547,7 +1555,7 @@
       const routeNoteVal = $("#cRouteNote").value.trim();
       const rec = {
         id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,6),
-        date: todayISO(),
+        date: ($("#cVisitDate") && $("#cVisitDate").value) || todayISO(),
         birthdate: birthVal,
         visitRoute: selectedRoute,
         visitRouteNote: (selectedRoute === "지인 소개" || selectedRoute === "기타") ? routeNoteVal : "",
@@ -1624,6 +1632,18 @@
   $("#pinInput").addEventListener("keydown", (e) => {
     if (e.key === "Enter") $("#btnPinLogin").click();
   });
+
+  // Auto-refresh today's date when returning to the app on a new day
+  const syncTodayIfVisible = () => {
+    const t = todayISO();
+    const cv = $("#cVisitDate");
+    if (cv && $("#consentOverlay").classList.contains("show")) cv.value = t;
+    const mv = $("#mvDate");
+    if (mv && $("#subOverlay").classList.contains("show")) mv.value = t;
+  };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncTodayIfVisible(); });
+  window.addEventListener("pageshow", syncTodayIfVisible);
+  window.addEventListener("focus", syncTodayIfVisible);
 
   // Auto-restore PIN in same session
   try {

@@ -518,6 +518,16 @@
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
   };
   const money = (n) => Number(n || 0).toLocaleString("ko-KR") + "원";
+  const calcResPrice = (r) => {
+    const direct = Number(r.totalPrice || r.price || r.total || 0);
+    if (direct > 0) return direct;
+    if (Array.isArray(r.menus)) {
+      const sum = r.menus.reduce((s, m) => s + Number(m && typeof m === "object" ? (m.price || 0) : 0), 0);
+      if (sum > 0) return sum;
+    }
+    const digitsOnly = String(r.totalText || "").replace(/[^0-9]/g, "");
+    return digitsOnly ? Number(digitsOnly) : 0;
+  };
 
   let toastTimer = null;
   const toast = (msg) => {
@@ -661,7 +671,7 @@
           status: r.status || "pending",
           visitType: r.visitType === "returning" ? "재방문" : (r.visitType === "new" ? "신규" : ""),
           menus: Array.isArray(r.menus) ? r.menus.map((m) => (typeof m === "string" ? m : m.name)).filter(Boolean) : [],
-          price: Number(r.totalPrice || r.price || 0),
+          price: calcResPrice(r),
           payMethod: r.balanceMethod || r.payMethod || r.depositMethod || "",
           customerNote: r.customerNote || r.memo || "",
           meta: c.visitsMeta[vid] || {}
@@ -691,10 +701,13 @@
       const latestConsent = [...c.consents].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0] || null;
       const latestVisit = activeVisits[0] || visitList[0] || null;
 
+      const hasReturningFlag = visitList.some((v) => v.visitType === "재방문");
+      const isReturning = activeVisits.length >= 2 || hasReturningFlag;
       return {
         ...c,
         visitList,
         visitCount: activeVisits.length,
+        isReturning,
         confirmedTotal,
         hasToday,
         latestVisit,
@@ -864,7 +877,7 @@
           <div>
             <h2 class="hero-name">
               ${esc(cust.name)}
-              ${cust.visitCount >= 2 ? `<span class="tag tag-green">단골 · 재방문</span>` : `<span class="tag tag-blue">신규</span>`}
+              ${cust.isReturning ? `<span class="tag tag-green">${cust.visitCount >= 2 ? "단골 · 재방문" : "재방문"}</span>` : `<span class="tag tag-blue">신규</span>`}
             </h2>
             <p class="hero-sub">${esc(cust.phone)} ${latestConsent ? `· 사진 활용 ${latestConsent.photoConsent ? "동의함" : "미동의"}` : ""}</p>
           </div>

@@ -689,6 +689,27 @@
     }
   }
 
+  async function deleteChart(phoneDigits) {
+    setBusy(true);
+    try {
+      const key = `gini_v1_chart_${phoneDigits}`;
+      await sbRpc("gini_admin_delete", {
+        p_pin: adminPin,
+        p_key: key
+      });
+      delete chartsByPhone[phoneDigits];
+      delete rawKV[key];
+      parseDataFromMemory();
+      renderSidebar();
+      return true;
+    } catch (e) {
+      toast("삭제에 실패했어요. 네트워크를 확인해 주세요.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function parseData() {
     reservations = [];
     chartsByPhone = {};
@@ -1136,6 +1157,16 @@
         </div>
         ${consentsHtml}
       </section>
+
+      ${chartsByPhone[cust.phoneDigits] ? `
+        <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="min-width:0;">
+            <div style="font-size:13.5px;font-weight:700;color:var(--text);">이 고객 차트 삭제</div>
+            <div style="font-size:12px;color:var(--quiet);margin-top:2px;">기본 메모·시술 일지·동의서를 삭제해요. (예약 기록은 유지)</div>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" id="btnDeleteChart">차트 삭제</button>
+        </section>
+      ` : ""}
     `;
 
     const back = $("#btnBackList");
@@ -1145,6 +1176,8 @@
 
     $("#btnTakeConsent").addEventListener("click", () => openConsentModal(cust));
     $("#btnAddManualVisit").addEventListener("click", () => openManualVisitModal(cust));
+    const delChartBtn = $("#btnDeleteChart");
+    if (delChartBtn) delChartBtn.addEventListener("click", () => openDeleteChartModal(cust));
 
     $$("#heroCatRow [data-cat-toggle]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -1339,6 +1372,48 @@
         $("#subOverlay").classList.remove("show");
         renderDetail();
         toast("방문 기록을 추가했어요.");
+      }
+    };
+  }
+
+  // Delete Chart Confirmation Modal
+  function openDeleteChartModal(cust) {
+    const manualCnt = Array.isArray((chartsByPhone[cust.phoneDigits] || {}).manualVisits)
+      ? chartsByPhone[cust.phoneDigits].manualVisits.length
+      : 0;
+    const consentCnt = Array.isArray((chartsByPhone[cust.phoneDigits] || {}).consents)
+      ? chartsByPhone[cust.phoneDigits].consents.length
+      : 0;
+    const hasBooking = cust.visitList.some((v) => !String(v.vid || "").startsWith("manual_"));
+    $("#subTitle").textContent = "차트 삭제 확인";
+    $("#subBody").innerHTML = `
+      <div style="padding:14px;border-radius:14px;background:var(--red-soft);color:var(--red);font-size:13.5px;line-height:1.55;margin-bottom:14px;">
+        <strong>${esc(cust.name)} (${esc(cust.phone)})</strong>님의 차트를 삭제할까요?<br>
+        삭제하면 되돌릴 수 없어요.
+      </div>
+      <div style="font-size:13px;color:var(--quiet);line-height:1.6;margin-bottom:16px;">
+        • 삭제되는 항목: 기본 차트 메모, 수기 시술 일지 ${manualCnt}건, 전자동의서 ${consentCnt}건<br>
+        ${hasBooking ? "• 예약(Booking/Admin)에 등록된 방문 기록은 그대로 남아 있어요." : "• 예약 기록이 없는 고객이라 삭제하면 목록에서도 사라져요."}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn btn-subtle" id="delChartCancel">취소</button>
+        <button type="button" class="btn btn-danger solid" id="delChartYes">네, 삭제</button>
+      </div>
+    `;
+    $("#subOverlay").classList.add("show");
+    $("#subClose").onclick = () => $("#subOverlay").classList.remove("show");
+    $("#delChartCancel").onclick = () => $("#subOverlay").classList.remove("show");
+    $("#delChartYes").onclick = async () => {
+      const ok = await deleteChart(cust.phoneDigits);
+      if (ok) {
+        $("#subOverlay").classList.remove("show");
+        const stillExists = customers.some((c) => c.phoneDigits === cust.phoneDigits);
+        if (!stillExists) {
+          selectedPhone = null;
+          $("#appShell").classList.remove("mobile-detail");
+        }
+        renderDetail();
+        toast(`${cust.name}님 차트를 삭제했어요.`);
       }
     };
   }

@@ -918,14 +918,18 @@
   }
 
   function renderSidebar() {
-    const q = $("#searchInput").value.trim().toLowerCase();
+    const qRaw = ($("#searchInput").value || "").trim().toLowerCase();
+    const qNoSpace = qRaw.replace(/\s+/g, "");
+    const qDigits = digits(qRaw);
     const list = customers.filter((c) => {
       if (activeCategory !== "all" && !(c.categories || []).includes(activeCategory)) return false;
       if (activeFilter === "today" && !c.hasToday) return false;
       if (activeFilter === "noconsent" && c.hasConsent) return false;
       if (activeFilter === "photo" && !c.photoConsent) return false;
-      if (!q) return true;
-      return (c.name || "").toLowerCase().includes(q) || c.phoneDigits.includes(digits(q));
+      if (!qRaw) return true;
+      const nameMatch = qNoSpace && (c.name || "").toLowerCase().replace(/\s+/g, "").includes(qNoSpace);
+      const phoneMatch = qDigits && (c.phoneDigits || "").includes(qDigits);
+      return Boolean(nameMatch || phoneMatch);
     });
 
     const box = $("#custList");
@@ -1788,7 +1792,11 @@
   }
 
   // Events
-  $("#searchInput").addEventListener("input", renderSidebar);
+  const searchEl = $("#searchInput");
+  searchEl.addEventListener("input", renderSidebar);
+  searchEl.addEventListener("search", renderSidebar);
+  searchEl.addEventListener("compositionend", renderSidebar);
+  searchEl.addEventListener("keyup", renderSidebar);
   $$("#catBar .cat-btn").forEach((b) => {
     b.addEventListener("click", () => {
       activeCategory = b.dataset.cat;
@@ -1803,7 +1811,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270101-2313";
+  const CHART_VERSION = "20270101-2349";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

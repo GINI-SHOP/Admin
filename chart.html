@@ -1803,9 +1803,38 @@
       renderSidebar();
     });
   });
+  const CHART_VERSION = "20270101-2313";
+  async function checkChartUpdate() {
+    try {
+      const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (data && data.chartVersion && data.chartVersion !== CHART_VERSION) {
+        if (adminPin) {
+          try { sessionStorage.setItem("gini_chart_pin", adminPin); } catch (_) {}
+        }
+        const url = new URL(location.href);
+        url.searchParams.set("v", data.chartVersion);
+        location.replace(url.toString());
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   $("#btnRefresh").addEventListener("click", async () => {
-    await pullAll();
-    toast("최신 예약·차트를 불러왔어요.");
+    const btn = $("#btnRefresh");
+    btn.disabled = true;
+    btn.textContent = "불러오는 중…";
+    try {
+      const reloading = await checkChartUpdate();
+      if (reloading) return;
+      await pullAll();
+      toast("최신 예약·차트를 불러왔어요.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "새로고침";
+    }
   });
   $("#subOverlay").addEventListener("click", (e) => {
     if (e.target === $("#subOverlay")) $("#subOverlay").classList.remove("show");

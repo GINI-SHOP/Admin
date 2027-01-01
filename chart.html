@@ -202,7 +202,17 @@
   .cust-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
   .cust-count { font-size: 12.5px; color: var(--key); font-weight: 700; }
   .cust-meta { font-size: 12.5px; color: var(--quiet); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .cust-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+  .cust-badges { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+  .cust-del-btn {
+    margin-left: auto;
+    appearance: none; -webkit-appearance: none;
+    border: 0; border-radius: 999px;
+    background: var(--red-soft); color: var(--red);
+    font: inherit; font-size: 11px; font-weight: 700;
+    padding: 4px 10px; line-height: 1.2;
+    cursor: pointer; white-space: nowrap;
+  }
+  .cust-del-btn:active { transform: scale(0.95); }
 
   .tag {
     display: inline-block; padding: 2px 7px; border-radius: 999px;
@@ -728,7 +738,7 @@
       if (k.startsWith("gini_v1_res_") && k !== "gini_v1_res_index") {
         try {
           const r = JSON.parse(v);
-          if (r && r.date) reservations.push(r);
+          if (r && r.date && r.status !== "deleted") reservations.push(r);
         } catch (_) {}
       } else if (k.startsWith("gini_v1_chart_")) {
         const p = k.replace("gini_v1_chart_", "");
@@ -934,8 +944,9 @@
       const bCat = activeCategory === "all"
         ? (c.categories || []).map((k) => `<span class="tag ${k === "지니브로우" ? "tag-brow" : "tag-gray"}">${esc(k)}</span>`).join("")
         : "";
+      const hasChart = Boolean(chartsByPhone[c.phoneDigits]);
       return `
-        <button type="button" class="cust-item ${isAct ? "active" : ""}" data-phone="${esc(c.phoneDigits)}">
+        <div role="button" tabindex="0" class="cust-item ${isAct ? "active" : ""}" data-phone="${esc(c.phoneDigits)}">
           <div class="cust-top">
             <span class="cust-name">${esc(c.name)} ${bToday}</span>
             <span class="cust-count">${c.visitCount}회</span>
@@ -944,8 +955,11 @@
             <span>${esc(c.phone)}</span>
             <span>${c.latestDate ? esc(c.latestDate) : "방문 전"}</span>
           </div>
-          <div class="cust-badges">${bCat}${bCon}${bPhoto}</div>
-        </button>
+          <div class="cust-badges">
+            ${bCat}${bCon}${bPhoto}
+            ${hasChart ? `<button type="button" class="cust-del-btn" data-del-phone="${esc(c.phoneDigits)}">삭제</button>` : ""}
+          </div>
+        </div>
       `;
     }).join("");
 
@@ -955,6 +969,15 @@
         $("#appShell").classList.add("mobile-detail");
         renderSidebar();
         renderDetail();
+      });
+    });
+
+    $$("#custList .cust-del-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const p = btn.dataset.delPhone;
+        const cust = customers.find((c) => c.phoneDigits === p);
+        if (cust) openDeleteChartModal(cust);
       });
     });
   }

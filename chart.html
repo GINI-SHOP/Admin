@@ -1928,7 +1928,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1325";
+  const CHART_VERSION = "20270102-1337";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
@@ -1936,7 +1936,7 @@
       const data = await res.json();
       if (data && data.chartVersion && data.chartVersion !== CHART_VERSION) {
         if (adminPin) {
-          try { sessionStorage.setItem("gini_chart_pin", adminPin); } catch (_) {}
+          try { sessionStorage.setItem("gini_chart_pin_reload", adminPin); } catch (_) {}
         }
         const url = new URL(location.href);
         url.searchParams.set("v", data.chartVersion);
@@ -1971,7 +1971,7 @@
     try {
       adminPin = pin;
       await pullAll();
-      try { sessionStorage.setItem("gini_chart_pin", pin); } catch (_) {}
+      try { sessionStorage.removeItem("gini_chart_pin"); } catch (_) {}
       $("#pinScreen").classList.add("hidden");
       $("#appShell").classList.remove("hidden");
       if (customers.length && window.innerWidth >= 860 && !selectedPhone) {
@@ -2005,10 +2005,14 @@
   window.addEventListener("pageshow", syncTodayIfVisible);
   window.addEventListener("focus", syncTodayIfVisible);
 
-  // Auto-restore PIN in same session
+  // Clear any old persistent session pin; only allow one-shot restore after manual refresh update
   try {
-    const saved = sessionStorage.getItem("gini_chart_pin");
-    if (saved) tryLogin(saved);
+    sessionStorage.removeItem("gini_chart_pin");
+    const reloadPin = sessionStorage.getItem("gini_chart_pin_reload");
+    if (reloadPin) {
+      sessionStorage.removeItem("gini_chart_pin_reload");
+      tryLogin(reloadPin);
+    }
   } catch (_) {}
 })();
 </script>

@@ -1265,7 +1265,7 @@
         obj.visits[vid] = meta;
         const ok = await saveChart(cust.phoneDigits, obj);
         if (ok) {
-          card.querySelector(".save-hint").textContent = `저장됨 · 방금 전`;
+          renderDetail();
           toast("방문 차트를 저장했어요.");
         }
       });
@@ -1805,7 +1805,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1249";
+  const CHART_VERSION = "20270102-1250";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

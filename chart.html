@@ -1930,11 +1930,14 @@
         ? (chartsByPhone[targetPhoneDigits] || { phone: targetPhone, name: targetName, memo: "", visits: {}, manualVisits: [], consents: [] })
         : ensureChartObj(cust);
       obj.consents = Array.isArray(obj.consents) ? obj.consents : [];
+      const consentCat = (cust.categories && cust.categories[0]) || (activeCategory === "지니브로우" ? "지니브로우" : "지니샵");
+      const sameCatPrev = obj.consents.filter((x) => ((x && x.category) || "지니샵") === consentCat);
       const prevSigEntry = !signed
-        ? [...obj.consents].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).find((x) => x && x.signature)
+        ? [...sameCatPrev, ...obj.consents].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).find((x) => x && x.signature)
         : null;
       const rec = {
         id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,6),
+        category: consentCat,
         date: ($("#cVisitDate") && $("#cVisitDate").value) || todayISO(),
         birthdate: birthVal,
         visitRoute: selectedRoute,
@@ -1960,6 +1963,8 @@
         obj.visitRoute = selectedRoute;
         obj.visitRouteNote = rec.visitRouteNote;
       }
+      // 같은 카테고리당 동의서는 무조건 1개만 유지 (새로 저장 시 교체)
+      obj.consents = obj.consents.filter((x) => ((x && x.category) || "지니샵") !== consentCat);
       obj.consents.push(rec);
       const saveBtn = $("#cSave");
       if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "저장 중..."; }
@@ -2000,7 +2005,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1345";
+  const CHART_VERSION = "20270102-1348";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

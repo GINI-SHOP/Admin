@@ -540,6 +540,7 @@
       <span class="topbar-tag">차트 · 전자동의서</span>
     </div>
     <div class="topbar-right">
+      <button class="btn btn-subtle btn-sm" id="btnGuide">펌 설명</button>
       <button class="btn btn-subtle btn-sm" id="btnRefresh">새로고침</button>
       <a class="btn btn-soft btn-sm" href="./">예약 관리</a>
     </div>
@@ -2108,7 +2109,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1354";
+  const CHART_VERSION = "20270102-1358";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
@@ -2172,6 +2173,47 @@
   $("#pinInput").addEventListener("keydown", (e) => {
     if (e.key === "Enter") $("#btnPinLogin").click();
   });
+
+  // Perm first-time guide viewer (알레르기 반응 & 컬링 설명 3페이지)
+  const openPermGuideModal = (startIdx = 0) => {
+    const pages = [
+      { label: "1. 알레르기", src: "./guide/guide_1.jpg?v=" + CHART_VERSION },
+      { label: "2. 속눈썹 펌", src: "./guide/guide_2.jpg?v=" + CHART_VERSION },
+      { label: "3. 무쌍 속눈썹 펌", src: "./guide/guide_3.jpg?v=" + CHART_VERSION }
+    ];
+    let idx = startIdx;
+    const render = () => {
+      $("#consentModal").innerHTML = `
+        <div class="modal-head">
+          <div>
+            <h3 class="modal-title">펌 처음 하시는 분 안내</h3>
+            <div style="font-size:12.5px;color:var(--quiet);margin-top:2px;">알레르기 반응 · 컬링 설명 (${idx + 1} / ${pages.length})</div>
+          </div>
+          <button type="button" class="btn btn-subtle btn-sm" id="pgClose">닫기</button>
+        </div>
+        <div class="chip-row" style="margin-bottom:12px;">
+          ${pages.map((p, i) => `<button type="button" class="chip ${i === idx ? "active" : ""}" data-pg="${i}">${esc(p.label)}</button>`).join("")}
+        </div>
+        <div style="background:#FFF;border:1px solid var(--line);border-radius:16px;padding:8px;text-align:center;margin-bottom:12px;">
+          <img src="${pages[idx].src}" alt="${esc(pages[idx].label)}" style="width:100%;max-height:68vh;object-fit:contain;border-radius:10px;display:block;margin:0 auto;">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-subtle" id="pgPrev" ${idx === 0 ? "disabled" : ""}>이전</button>
+          <button type="button" class="btn btn-primary" id="pgNext" ${idx === pages.length - 1 ? "disabled" : ""}>다음</button>
+        </div>
+      `;
+      $("#pgClose").onclick = () => $("#consentOverlay").classList.remove("show");
+      $$("#consentModal [data-pg]").forEach((b) => {
+        b.onclick = () => { idx = Number(b.dataset.pg); render(); };
+      });
+      if ($("#pgPrev")) $("#pgPrev").onclick = () => { if (idx > 0) { idx--; render(); } };
+      if ($("#pgNext")) $("#pgNext").onclick = () => { if (idx < pages.length - 1) { idx++; render(); } };
+    };
+    render();
+    $("#consentOverlay").classList.add("show");
+  };
+  const guideBtn = $("#btnGuide");
+  if (guideBtn) guideBtn.addEventListener("click", () => openPermGuideModal(0));
 
   // Auto-refresh today's date when returning to the app on a new day
   const syncTodayIfVisible = () => {

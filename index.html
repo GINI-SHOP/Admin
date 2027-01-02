@@ -3658,6 +3658,19 @@ textarea.input {
     ["siru", "시루"]
   ];
 
+  const SERUM_ITEMS = [
+    ["마렌블랙", 30000, "+3만"],
+    ["마렌투명", 30000, "+3만"],
+    ["마렌듀얼", 35000, "+3.5만"],
+    ["래쉬에딕트", 132000, "+13.2만"]
+  ];
+  const SERUM_PRICE_MAP = Object.fromEntries(SERUM_ITEMS.map(([name, price]) => [name, price]));
+
+  function sumSerumPrice(r) {
+    if (!r || !Array.isArray(r.serums)) return 0;
+    return r.serums.reduce((acc, name) => acc + (SERUM_PRICE_MAP[name] || 0), 0);
+  }
+
   function parseDepositWon(r) {
     const t = String(r.depositText || "").replace(/,/g, "");
     const manMatch = t.match(/(\d+(?:\.\d+)?)\s*만/);
@@ -3706,6 +3719,15 @@ textarea.input {
             ${b.refunded ? "✓ 예약금 취소·전환됨" : "예약금 취소·전환"}
           </button>
         </div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);">
+          <div style="font-size:11.5px;font-weight:600;color:var(--ink-muted);margin-bottom:5px;">영양제 구매 추가${sumSerumPrice(r) > 0 ? ` · <span style="color:var(--accent-dark);">+${fmtWon(sumSerumPrice(r))}</span>` : ""}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;">
+            ${SERUM_ITEMS.map(([name, , shortP]) => {
+              const on = Array.isArray(r.serums) && r.serums.includes(name);
+              return `<button type="button" class="toggle-chip ${on ? "on" : ""}" data-serum-res="${r.id}" data-serum-name="${name}" style="min-height:30px;font-size:11.5px;padding:0 9px;">${on ? "✓ " : ""}${name} <span style="opacity:.8;">${shortP}</span></button>`;
+            }).join("")}
+          </div>
+        </div>
       </div>
     `;
   }
@@ -3748,6 +3770,23 @@ textarea.input {
         renderAdminReservations();
         if (typeof onChanged === "function") onChanged();
         if (typeof showToast === "function") showToast(r.depositRefunded ? "예약금 취소·전환으로 저장했어요" : "예약금 취소·전환을 해제했어요");
+      });
+    });
+    container.querySelectorAll("[data-serum-res]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-serum-res");
+        const name = btn.getAttribute("data-serum-name");
+        const r = readJson(KEY_RES_ITEM(id), null);
+        if (!r || !name) return;
+        const list = Array.isArray(r.serums) ? [...r.serums] : [];
+        const idx = list.indexOf(name);
+        if (idx >= 0) list.splice(idx, 1);
+        else list.push(name);
+        r.serums = list;
+        saveReservation(r);
+        renderAdminReservations();
+        if (typeof onChanged === "function") onChanged();
+        if (typeof showToast === "function") showToast(idx >= 0 ? `${name} 구매를 해제했어요` : `${name} (+${fmtWon(SERUM_PRICE_MAP[name] || 0)}) 추가했어요`);
       });
     });
   }
@@ -4599,8 +4638,10 @@ textarea.input {
   }
 
   function sumReservationPrice(r) {
-    if (!Array.isArray(r.menus)) return 0;
-    return r.menus.reduce((acc, m) => acc + (Number(m.price) || 0), 0);
+    const menuSum = Array.isArray(r.menus)
+      ? r.menus.reduce((acc, m) => acc + (Number(m.price) || 0), 0)
+      : 0;
+    return menuSum + sumSerumPrice(r);
   }
 
   function renderAdminReservations() {
@@ -4773,7 +4814,8 @@ textarea.input {
                 <span class="res-id">${escapeHtml(r.time)} · ${escapeHtml(r.name)} (${escapeHtml(r.phone)})${visitTypeBadge(r.visitType, false)}${r.depositMethod === "siru" ? ` <span style="display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;background:#EDE9FE;color:#5B21B6;font-size:11px;font-weight:700;vertical-align:middle;">예약금 시루</span>` : ""}</span>
                 <span class="status-badge status-confirmed">예약 확정</span>
               </div>
-              <div style="font-size:13px;color:var(--ink-muted);">${escapeHtml(r.menus.map((m) => m.name).join(", "))} · ${escapeHtml(r.totalText)}</div>
+              <div style="font-size:13px;color:var(--ink-muted);">${escapeHtml(r.menus.map((m) => m.name).join(", "))} · ${escapeHtml(r.totalText)}${sumSerumPrice(r) > 0 ? ` <strong style="color:var(--accent-dark);">→ 합계 ${fmtWon(sumReservationPrice(r))}</strong>` : ""}</div>
+              ${sumSerumPrice(r) > 0 ? `<div style="font-size:12px;color:var(--accent-dark);font-weight:600;margin-top:3px;">+ 영양제: ${escapeHtml(r.serums.join(", "))} (+${fmtWon(sumSerumPrice(r))})</div>` : ""}
               ${renderPayMethodBox(r)}
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
                 <button type="button" class="secondary-btn" data-adm-chart="${r.id}" style="min-height:36px;font-size:12.5px;">차트 추가</button>
@@ -5999,7 +6041,7 @@ textarea.input {
   if (_admTopNav) _admTopNav.style.display = "none";
 
   // Auto-update detector for iOS Safari / Home Screen cache
-  const APP_VERSION = "20270102-1308";
+  const APP_VERSION = "20270102-1944";
   let _updateBannerShown = false;
   function showUpdateBanner(newVer) {
     if (_updateBannerShown) return;

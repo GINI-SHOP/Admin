@@ -329,6 +329,10 @@
     white-space: nowrap;
   }
   .log-table td:first-child { white-space: nowrap; font-weight: 600; color: var(--text); }
+  .log-table tbody tr[data-pick-vid] { cursor: pointer; transition: background 0.12s; }
+  .log-table tbody tr[data-pick-vid]:active { background: var(--fill); }
+  .log-table tbody tr.active-row { background: var(--key-soft); }
+  .log-table tbody tr.active-row td:first-child { color: var(--key); font-weight: 800; }
   .allergy-choice {
     display: flex; flex-direction: column; gap: 6px;
     padding: 8px 12px 10px; margin-top: -4px;
@@ -1009,8 +1013,18 @@
       ? [...cust.consents].sort((a,b) => (b.createdAt||"").localeCompare(a.createdAt||""))[0]
       : null;
 
-    const visitsHtml = cust.visitList.length
-      ? [...cust.visitList].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map((v) => {
+    const sortedVisits = [...cust.visitList].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+    const latestVid = sortedVisits.length ? sortedVisits[sortedVisits.length - 1].vid : null;
+    if (!window._selectedVisitByPhone) window._selectedVisitByPhone = {};
+    let activeVid = window._selectedVisitByPhone[cust.phoneDigits];
+    if (!activeVid || !sortedVisits.some((v) => v.vid === activeVid)) {
+      activeVid = latestVid;
+      if (activeVid) window._selectedVisitByPhone[cust.phoneDigits] = activeVid;
+    }
+    const activeVisitObj = sortedVisits.find((v) => v.vid === activeVid) || null;
+
+    const visitsHtml = activeVisitObj
+      ? [activeVisitObj].map((v) => {
           const m = v.meta || {};
           const menusText = v.menus.length ? v.menus.join(", ") : "메뉴 미입력";
           const payText = payLabel(v.payMethod);
@@ -1151,22 +1165,23 @@
           <h3 class="sec-title">#지니샵 시술 일지 (${cust.visitList.length})</h3>
           <button type="button" class="btn btn-subtle btn-sm" id="btnAddManualVisit">+ 방문 추가</button>
         </div>
-        <p class="sec-desc">예약(Booking/Admin)에 등록된 방문 날짜가 자동으로 표와 아래 상세 차트에 함께 쌓여요.</p>
-        ${cust.visitList.length ? `
+        <p class="sec-desc">표에서 시술 날짜를 누르면 아래 카드가 그 날짜 내용으로 바뀌어요. (기본은 제일 최신 방문)</p>
+        ${sortedVisits.length ? `
           <div class="log-table-wrap" style="margin-bottom:14px;">
             <table class="log-table">
               <thead>
                 <tr><th>시술 날짜</th><th>시술 내용</th><th>비고</th></tr>
               </thead>
               <tbody>
-                ${[...cust.visitList].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map((v) => {
+                ${sortedVisits.map((v) => {
                   const m = v.meta || {};
                   const parts = [];
                   if (m.rod) parts.push(m.rod);
                   if (m.memo && m.memo !== m.rod) parts.push(m.memo);
                   const mainText = parts.join(" · ");
                   const extraNote = m.note || "";
-                  return `<tr><td>${esc(v.date)}</td><td>${esc(mainText)}</td><td>${esc(extraNote)}</td></tr>`;
+                  const isActive = v.vid === activeVid;
+                  return `<tr data-pick-vid="${esc(v.vid)}" class="${isActive ? "active-row" : ""}"><td>${esc(v.date)}</td><td>${esc(mainText)}</td><td>${esc(extraNote)}</td></tr>`;
                 }).join("")}
               </tbody>
             </table>
@@ -1189,6 +1204,13 @@
     const back = $("#btnBackList");
     if (back) back.addEventListener("click", () => {
       $("#appShell").classList.remove("mobile-detail");
+    });
+
+    $$("[data-pick-vid]").forEach((row) => {
+      row.addEventListener("click", () => {
+        window._selectedVisitByPhone[cust.phoneDigits] = row.dataset.pickVid;
+        renderDetail();
+      });
     });
 
     const viewConsentBtn = $("#btnViewConsent");
@@ -1822,7 +1844,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1312";
+  const CHART_VERSION = "20270102-1314";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

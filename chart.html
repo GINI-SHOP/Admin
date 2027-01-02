@@ -1174,13 +1174,6 @@
         ${visitsHtml}
       </section>
 
-      <section class="card">
-        <div class="sec-head">
-          <h3 class="sec-title">전자동의서 이력 (${cust.consents.length})</h3>
-        </div>
-        ${consentsHtml}
-      </section>
-
       ${chartsByPhone[cust.phoneDigits] ? `
         <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
           <div style="min-width:0;">
@@ -1805,7 +1798,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1250";
+  const CHART_VERSION = "20270102-1251";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

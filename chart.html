@@ -1314,8 +1314,18 @@
 
     $$("[data-pick-vid]").forEach((row) => {
       row.addEventListener("click", () => {
-        window._selectedVisitByPhone[cust.phoneDigits] = row.dataset.pickVid;
+        const pickedVid = row.dataset.pickVid;
+        window._selectedVisitByPhone[cust.phoneDigits] = pickedVid;
         renderDetail();
+        requestAnimationFrame(() => {
+          const card = document.querySelector(`.visit-card[data-vid="${CSS.escape(pickedVid)}"]`);
+          if (card) {
+            card.style.outline = "2px solid var(--key)";
+            card.style.outlineOffset = "2px";
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+            setTimeout(() => { card.style.outline = ""; card.style.outlineOffset = ""; }, 1200);
+          }
+        });
       });
     });
 
@@ -2348,7 +2358,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1557";
+  const CHART_VERSION = "20270102-1609";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

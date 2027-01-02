@@ -1178,7 +1178,10 @@
         <div class="memo-grid">
           <div>
             <label class="mini-label">영양제 구매</label>
-            <input class="mini-input" id="custSerumInput" value="${esc(cust.serumBuy || "")}" placeholder="예: 블랙에센스 1개">
+            <div class="chip-row" id="custSerumChips" style="margin-bottom:6px;">
+              ${["마렌블랙", "마렌투명", "마렌듀얼", "래쉬에딕트"].map((s) => `<button type="button" class="chip ${String(cust.serumBuy || "").includes(s) ? "active" : ""}" data-serum="${esc(s)}" style="min-height:30px;padding:0 10px;font-size:12px;">${esc(s)}</button>`).join("")}
+            </div>
+            <input class="mini-input" id="custSerumInput" value="${esc(cust.serumBuy || "")}" placeholder="예: 마렌블랙 1개">
           </div>
           <div>
             <label class="mini-label">SNS 업로드</label>
@@ -1274,6 +1277,29 @@
         const it = ch.dataset.etc;
         if (etcSet.has(it)) { etcSet.delete(it); ch.classList.remove("active"); }
         else { etcSet.add(it); ch.classList.add("active"); }
+      });
+    });
+
+    $$("#custSerumChips .chip").forEach((ch) => {
+      ch.addEventListener("click", async () => {
+        const s = ch.dataset.serum;
+        const inp = $("#custSerumInput");
+        const curItems = (inp.value || "").split(",").map((x) => x.trim()).filter(Boolean);
+        const idx = curItems.indexOf(s);
+        if (idx >= 0) {
+          curItems.splice(idx, 1);
+          ch.classList.remove("active");
+        } else {
+          curItems.push(s);
+          ch.classList.add("active");
+        }
+        inp.value = curItems.join(", ");
+        const obj = ensureChartObj(cust);
+        obj.name = cust.name;
+        obj.phone = cust.phone;
+        obj.serumBuy = inp.value.trim();
+        const ok = await saveChart(cust.phoneDigits, obj);
+        if (ok) toast(idx >= 0 ? `${s} 해제됐어요.` : `${s} 저장됐어요!`);
       });
     });
 
@@ -1974,7 +2000,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1344";
+  const CHART_VERSION = "20270102-1345";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

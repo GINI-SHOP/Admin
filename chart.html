@@ -1079,7 +1079,10 @@
               </div>
               <div class="chart-grid">
                 <div>
-                  <label class="mini-label">롯드 / 시술 내용</label>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                    <label class="mini-label" style="margin:0;">롯드 / 시술 내용</label>
+                    <button type="button" class="chip" data-rod-arrow style="min-height:22px;padding:0 8px;font-size:12px;font-weight:700;border-radius:7px;" title="화살표 입력">→</button>
+                  </div>
                   <input class="mini-input" data-f="rod" value="${esc(m.rod || "")}" placeholder="예: 만능L">
                 </div>
                 <div>
@@ -1130,7 +1133,10 @@
               </div>
               <div class="chart-grid">
                 <div>
-                  <label class="mini-label">롯드 / 시술 내용</label>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                    <label class="mini-label" style="margin:0;">롯드 / 시술 내용</label>
+                    <button type="button" class="chip" id="nvRodArrow" style="min-height:22px;padding:0 8px;font-size:12px;font-weight:700;border-radius:7px;" title="화살표 입력">→</button>
+                  </div>
                   <input class="mini-input" id="nvRod" placeholder="예: 만능L">
                 </div>
                 <div>
@@ -1426,6 +1432,27 @@
       });
     }
 
+    const insertRodArrow = (inp) => {
+      if (!inp) return;
+      const val = inp.value || "";
+      const start = (typeof inp.selectionStart === "number") ? inp.selectionStart : val.length;
+      const end = (typeof inp.selectionEnd === "number") ? inp.selectionEnd : val.length;
+      const before = val.slice(0, start);
+      const after = val.slice(end);
+      const arrow = (before && !/\s$/.test(before) ? " " : "") + "→" + (after && !/^\s/.test(after) ? " " : " ");
+      inp.value = before + arrow + after;
+      const nextPos = before.length + arrow.length;
+      inp.focus();
+      try { inp.setSelectionRange(nextPos, nextPos); } catch (_) {}
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+
+    const nvRodArrowBtn = $("#nvRodArrow");
+    if (nvRodArrowBtn) {
+      nvRodArrowBtn.addEventListener("pointerdown", (e) => e.preventDefault());
+      nvRodArrowBtn.addEventListener("click", () => insertRodArrow($("#nvRod")));
+    }
+
     const nvSerumSet = new Set();
     $$("#nvSerumChips .chip").forEach((ch) => {
       ch.addEventListener("click", () => {
@@ -1576,11 +1603,18 @@
         });
       });
 
+      const rodArrowBtn = card.querySelector("[data-rod-arrow]");
+      if (rodArrowBtn) {
+        rodArrowBtn.addEventListener("pointerdown", (e) => e.preventDefault());
+        rodArrowBtn.addEventListener("click", () => insertRodArrow(card.querySelector('[data-f="rod"]')));
+      }
+
       card.querySelectorAll("[data-f]").forEach((el) => {
         if (el.type === "hidden") return;
         el.addEventListener("input", () => {
           const metaPreview = {
             rod: card.querySelector('[data-f="rod"]').value.trim(),
+            lashes: card.querySelector('[data-f="lashes"]').value.trim(),
             note: card.querySelector('[data-f="note"]').value.trim(),
             noshow: !!(card.querySelector('[data-f="noshow"]') && card.querySelector('[data-f="noshow"]').value === "1"),
             late: !!(card.querySelector('[data-f="late"]') && card.querySelector('[data-f="late"]').value === "1"),
@@ -2355,7 +2389,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1626";
+  const CHART_VERSION = "20270102-1628";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

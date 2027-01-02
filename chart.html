@@ -1080,6 +1080,11 @@
               </div>
               <label class="mini-label">비고</label>
               <input class="mini-input" data-f="note" value="${esc(m.note || "")}" placeholder="필요한 내용만 직접 입력" style="margin-bottom:8px;">
+              <label class="mini-label">영양제 구매</label>
+              <div class="chip-row" data-visit-serum-chips style="margin-bottom:8px;">
+                ${["마렌블랙", "마렌투명", "마렌듀얼", "래쉬에딕트"].map((s) => `<button type="button" class="chip ${String(m.serum || "").includes(s) ? "active" : ""}" data-vs="${esc(s)}" style="min-height:30px;padding:0 10px;font-size:12px;">${esc(s)}</button>`).join("")}
+              </div>
+              <input type="hidden" data-f="serum" value="${esc(m.serum || "")}">
               <label class="mini-label">방문 시술 메모</label>
               <textarea class="mini-area" data-f="memo" placeholder="시술 내용 보충, 디자인, 유지력 메모">${esc(m.memo || "")}</textarea>
               <div class="visit-foot">
@@ -1111,6 +1116,10 @@
               </div>
               <label class="mini-label">비고</label>
               <input class="mini-input" id="nvNote" placeholder="필요한 내용만 직접 입력" style="margin-bottom:8px;">
+              <label class="mini-label">영양제 구매</label>
+              <div class="chip-row" id="nvSerumChips" style="margin-bottom:8px;">
+                ${["마렌블랙", "마렌투명", "마렌듀얼", "래쉬에딕트"].map((s) => `<button type="button" class="chip" data-nvs="${esc(s)}" style="min-height:30px;padding:0 10px;font-size:12px;">${esc(s)}</button>`).join("")}
+              </div>
               <label class="mini-label">방문 시술 메모</label>
               <textarea class="mini-area" id="nvMemo" placeholder="시술 내용 보충, 디자인, 유지력 메모"></textarea>
               <div class="visit-foot">
@@ -1236,6 +1245,7 @@
                   const parts = [];
                   if (m.rod) parts.push(m.rod);
                   if (m.memo && m.memo !== m.rod) parts.push(m.memo);
+                  if (m.serum) parts.push(`+${m.serum} 구매`);
                   const mainText = parts.join(" · ");
                   const extraNote = m.note || "";
                   const isActive = v.vid === activeVid;
@@ -1354,6 +1364,16 @@
       });
     }
 
+    const nvSerumSet = new Set();
+    $$("#nvSerumChips .chip").forEach((ch) => {
+      ch.addEventListener("click", () => {
+        const s = ch.dataset.nvs;
+        if (nvSerumSet.has(s)) nvSerumSet.delete(s);
+        else nvSerumSet.add(s);
+        ch.classList.toggle("active", nvSerumSet.has(s));
+      });
+    });
+
     const addNewCardBtn = $("#btnAddNewVisitCard");
     if (addNewCardBtn) {
       addNewCardBtn.addEventListener("click", async () => {
@@ -1361,14 +1381,15 @@
         const rod = ($("#nvRod") && $("#nvRod").value.trim()) || "";
         const lashes = ($("#nvLashes") && $("#nvLashes").value.trim()) || "";
         const note = ($("#nvNote") && $("#nvNote").value.trim()) || "";
+        const serum = Array.from(nvSerumSet).join(", ");
         const memo = ($("#nvMemo") && $("#nvMemo").value.trim()) || "";
-        if (!rod && !lashes && !note && !memo) {
-          toast("롯드나 메모를 하나 이상 입력해 주세요.");
+        if (!rod && !lashes && !note && !serum && !memo) {
+          toast("롯드나 메모, 영양제를 하나 이상 선택/입력해 주세요.");
           return;
         }
         const vid = `manual_${date}_${Date.now().toString(36)}`;
         const nowIso = new Date().toISOString();
-        const meta = { rod, lashes, note, memo, updatedAt: nowIso };
+        const meta = { rod, lashes, note, serum, memo, updatedAt: nowIso };
         const obj = ensureChartObj(cust);
         obj.name = cust.name;
         obj.phone = cust.phone;
@@ -1415,6 +1436,7 @@
         const parts = [];
         if (meta.rod) parts.push(meta.rod);
         if (meta.memo && meta.memo !== meta.rod) parts.push(meta.memo);
+        if (meta.serum) parts.push(`+${meta.serum} 구매`);
         if (tds[1]) tds[1].textContent = parts.join(" · ");
         if (tds[2]) tds[2].textContent = meta.note || "";
       };
@@ -1424,6 +1446,7 @@
           rod: card.querySelector('[data-f="rod"]').value.trim(),
           lashes: card.querySelector('[data-f="lashes"]').value.trim(),
           note: card.querySelector('[data-f="note"]').value.trim(),
+          serum: (card.querySelector('[data-f="serum"]') && card.querySelector('[data-f="serum"]').value.trim()) || "",
           memo: card.querySelector('[data-f="memo"]').value.trim(),
           updatedAt: new Date().toISOString()
         };
@@ -1443,11 +1466,32 @@
         }
       };
 
+      card.querySelectorAll("[data-vs]").forEach((ch) => {
+        ch.addEventListener("click", () => {
+          const s = ch.dataset.vs;
+          const hidden = card.querySelector('[data-f="serum"]');
+          const arr = (hidden.value || "").split(",").map((x) => x.trim()).filter(Boolean);
+          const idx = arr.indexOf(s);
+          if (idx >= 0) {
+            arr.splice(idx, 1);
+            ch.classList.remove("active");
+          } else {
+            arr.push(s);
+            ch.classList.add("active");
+          }
+          hidden.value = arr.join(", ");
+          clearTimeout(saveTimer);
+          doSaveVisit(false);
+        });
+      });
+
       card.querySelectorAll("[data-f]").forEach((el) => {
+        if (el.type === "hidden") return;
         el.addEventListener("input", () => {
           const metaPreview = {
             rod: card.querySelector('[data-f="rod"]').value.trim(),
             note: card.querySelector('[data-f="note"]').value.trim(),
+            serum: (card.querySelector('[data-f="serum"]') && card.querySelector('[data-f="serum"]').value.trim()) || "",
             memo: card.querySelector('[data-f="memo"]').value.trim()
           };
           syncTableRow(metaPreview);
@@ -2109,7 +2153,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1358";
+  const CHART_VERSION = "20270102-1409";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

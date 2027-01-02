@@ -843,6 +843,7 @@
           snsMemo: c.snsMemo || "",
           visitsMeta: c.visits && typeof c.visits === "object" ? c.visits : {},
           manualVisits: Array.isArray(c.manualVisits) ? c.manualVisits : [],
+          hiddenVisits: Array.isArray(c.hiddenVisits) ? c.hiddenVisits : [],
           consents: Array.isArray(c.consents) ? c.consents : [],
           reservations: []
         });
@@ -868,9 +869,11 @@
     const t = todayISO();
     customers = Array.from(map.values()).map((c) => {
       // Combine reservation visits + manual visits
+      const hiddenSet = new Set(Array.isArray(c.hiddenVisits) ? c.hiddenVisits : []);
       const visitList = [];
       c.reservations.forEach((r) => {
         const vid = `${r.date}_${r.time || "00:00"}`;
+        if (hiddenSet.has(vid)) return;
         visitList.push({
           vid,
           type: "reservation",
@@ -887,6 +890,7 @@
       });
       c.manualVisits.forEach((mv) => {
         const vid = mv.vid || `manual_${mv.date}_${mv.id || ""}`;
+        if (hiddenSet.has(vid)) return;
         visitList.push({
           vid,
           type: "manual",
@@ -1089,7 +1093,10 @@
               <textarea class="mini-area" data-f="memo" placeholder="시술 내용 보충, 디자인, 유지력 메모">${esc(m.memo || "")}</textarea>
               <div class="visit-foot">
                 <span class="save-hint">${m.updatedAt ? `저장됨 · ${esc(m.updatedAt.slice(0,16).replace("T"," "))}` : "작성 후 저장을 눌러 주세요"}</span>
-                <button type="button" class="btn btn-soft btn-sm" data-save-visit="${esc(v.vid)}">차트 저장</button>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <button type="button" class="btn btn-sm" data-del-visit="${esc(v.vid)}" style="background:#FFF1F2;color:#C81E1E;border:1px solid #FECDD3;">삭제</button>
+                  <button type="button" class="btn btn-soft btn-sm" data-save-visit="${esc(v.vid)}">차트 저장</button>
+                </div>
               </div>
             </div>
           `;
@@ -1508,6 +1515,67 @@
       btn.addEventListener("click", () => {
         clearTimeout(saveTimer);
         doSaveVisit(true);
+      });
+    });
+
+    $$("[data-del-visit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const vid = btn.dataset.delVisit;
+        const target = cust.visitList.find((x) => x.vid === vid);
+        if (!target) return;
+        const isManual = target.type === "manual";
+        const m = target.meta || {};
+        const desc = [m.rod, m.memo, m.serum ? `+${m.serum} 구매` : ""].filter(Boolean).join(" · ") || "내용 없음";
+        $("#subModal").innerHTML = `
+          <div class="modal-head">
+            <h3 class="modal-title">시술 일지 삭제</h3>
+            <button type="button" class="btn btn-subtle btn-sm" id="dvClose">닫기</button>
+          </div>
+          <div style="background:var(--fill);border-radius:14px;padding:12px 14px;margin-bottom:12px;">
+            <div style="font-size:14px;font-weight:700;color:var(--ink);">${esc(target.date)} ${target.time ? esc(target.time) : ""}</div>
+            <div style="font-size:13px;color:var(--quiet);margin-top:4px;">${esc(desc)}</div>
+          </div>
+          <p style="font-size:13px;color:var(--quiet);line-height:1.5;margin:0 0 14px;">
+            ${isManual
+              ? "이 수기 시술 일지를 차트에서 완전히 삭제해요. 삭제 후엔 되돌릴 수 없어요."
+              : "예약 관리(Admin)에 있는 실제 예약은 그대로 유지되고, 이 차트 시술 일지 목록에서만 숨겨져요."}
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="btn btn-subtle" id="dvCancel">취소</button>
+            <button type="button" class="btn" id="dvConfirm" style="background:#C81E1E;color:#FFF;">삭제하기</button>
+          </div>
+        `;
+        $("#subOverlay").classList.add("show");
+        const closeDv = () => $("#subOverlay").classList.remove("show");
+        $("#dvClose").onclick = closeDv;
+        $("#dvCancel").onclick = closeDv;
+        $("#dvConfirm").onclick = async () => {
+          const confirmBtn = $("#dvConfirm");
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = "삭제 중...";
+          const obj = ensureChartObj(cust);
+          obj.name = cust.name;
+          obj.phone = cust.phone;
+          if (isManual) {
+            obj.manualVisits = (Array.isArray(obj.manualVisits) ? obj.manualVisits : []).filter((mv) => {
+              const mvVid = mv.vid || `manual_${mv.date}_${mv.id || ""}`;
+              return mvVid !== vid && mv.id !== vid;
+            });
+          } else {
+            obj.hiddenVisits = Array.isArray(obj.hiddenVisits) ? obj.hiddenVisits : [];
+            if (!obj.hiddenVisits.includes(vid)) obj.hiddenVisits.push(vid);
+          }
+          if (obj.visits && obj.visits[vid]) delete obj.visits[vid];
+          const ok = await saveChart(cust.phoneDigits, obj);
+          closeDv();
+          if (ok) {
+            delete window._selectedVisitByPhone[cust.phoneDigits];
+            parseData();
+            renderSidebar();
+            renderDetail();
+            toast("시술 일지를 삭제했어요.");
+          }
+        };
       });
     });
 
@@ -2153,7 +2221,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1409";
+  const CHART_VERSION = "20270102-1445";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

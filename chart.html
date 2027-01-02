@@ -1519,7 +1519,9 @@
         </div>
         <div style="background:var(--fill);padding:10px 12px;border-radius:12px;"><strong>SNS 업로드(촬영 활용):</strong> ${ct.photoConsent ? "동의함" : "미동의"}</div>
       </div>
-      <img src="${ct.signature}" alt="서명" style="width:100%;height:150px;object-fit:contain;background:#FFF;border-radius:14px;border:1px solid var(--line);padding:8px;margin-bottom:12px;">
+      ${ct.signature
+        ? `<img src="${ct.signature}" alt="서명" style="width:100%;height:150px;object-fit:contain;background:#FFF;border-radius:14px;border:1px solid var(--line);padding:8px;margin-bottom:12px;">`
+        : `<div style="width:100%;height:76px;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--quiet);font-size:13px;font-weight:600;border-radius:14px;margin-bottom:12px;">서명 미등록</div>`}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <a class="btn btn-soft" id="cdDownload" href="#" download="지니샵_동의서_${esc(cust.name)}_${esc(ct.date)}.png">이미지 저장</a>
         <button type="button" class="btn btn-danger" id="cdAskDel">삭제</button>
@@ -1650,7 +1652,7 @@
 
       <div class="field">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-          <label class="label" style="margin:0;">${todayISO()} · 성명 ${esc(cust.name)} · 서명 (인) *</label>
+          <label class="label" style="margin:0;">${todayISO()} · 성명 ${esc(cust.name)} · 서명 (인) (선택)</label>
           <button type="button" class="btn btn-subtle btn-sm" id="cSigClear">지우기</button>
         </div>
         <div class="sig-box">
@@ -1741,10 +1743,6 @@
         err.textContent = "필수 동의 항목에 체크해 주세요.";
         err.classList.add("show"); return;
       }
-      if (!signed) {
-        err.textContent = "고객 전자 서명을 입력해 주세요.";
-        err.classList.add("show"); return;
-      }
       err.classList.remove("show");
       const now = new Date();
       const pad = (n) => String(n).padStart(2,"0");
@@ -1764,7 +1762,7 @@
         healthFlags,
         menus: cust.latestVisit && cust.latestVisit.menus ? cust.latestVisit.menus : [],
         photoConsent: $("#cPhoto").checked,
-        signature: canvas.toDataURL("image/png"),
+        signature: signed ? canvas.toDataURL("image/png") : "",
         createdAt: now.toISOString(),
         createdAtLabel: `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
       };
@@ -1807,7 +1805,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1246";
+  const CHART_VERSION = "20270102-1249";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

@@ -1192,8 +1192,7 @@
             </div>
           </div>
           <div class="hero-actions">
-            ${latestConsent ? `<button type="button" class="btn btn-soft" id="btnViewConsent">동의서 보기</button>` : ""}
-            <button type="button" class="btn btn-primary" id="btnTakeConsent">전자동의서 받기</button>
+            <button type="button" class="btn btn-primary" id="btnConsent">동의서</button>
           </div>
         </div>
         <div class="stats-row">
@@ -1314,9 +1313,7 @@
       });
     });
 
-    const viewConsentBtn = $("#btnViewConsent");
-    if (viewConsentBtn && latestConsent) viewConsentBtn.addEventListener("click", () => openConsentDetailModal(cust, latestConsent));
-    $("#btnTakeConsent").addEventListener("click", () => openConsentModal(cust));
+    $("#btnConsent").addEventListener("click", () => openConsentModal(cust));
     $("#btnAddManualVisit").addEventListener("click", () => openManualVisitModal(cust));
     const delChartBtn = $("#btnDeleteChart");
     if (delChartBtn) delChartBtn.addEventListener("click", () => openDeleteChartModal(cust));
@@ -1927,19 +1924,36 @@
     };
   }
 
-  // Customer-facing Consent Form Modal (PDF Exact Mirror — iPad handover mode)
+  // Customer-facing Consent Form Modal (view + edit existing, or create new)
   function openConsentModal(cust) {
     const isNew = Boolean(cust.isNew);
-    const consentCat = (cust.categories && cust.categories[0]) || (activeCategory === "지니브로우" ? "지니브로우" : "지니샵");
+    const consentCat = (!isNew && activeCategory !== "전체" && (cust.categories || []).includes(activeCategory))
+      ? activeCategory
+      : ((cust.categories && cust.categories[0]) || (activeCategory === "지니브로우" ? "지니브로우" : "지니샵"));
     const isBrow = consentCat === "지니브로우";
     const routes = isBrow ? ["인스타그램", "지인 소개", "기타"] : ["네이버 검색", "인스타그램", "지인 소개", "기타"];
     const activeChecklist = isBrow ? BROW_CHECKLIST : PDF_CHECKLIST;
     const activeAftercare = isBrow ? BROW_AFTERCARE : PDF_AFTERCARE;
-    let selectedRoute = cust.visitRoute || "";
-    let selectedGender = cust.gender || "";
-    let selectedBrowTreat = new Set();
-    let selectedSkin = "";
-    const answers = {};
+    const existing = (!isNew && Array.isArray(cust.consents))
+      ? cust.consents
+          .filter((x) => ((x && x.category) || "지니샵") === consentCat)
+          .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0] || null
+      : null;
+    const initDate = (existing && existing.date) || todayISO();
+    const initBirth = (existing && existing.birthdate) || cust.birthdate || "";
+    let selectedRoute = (existing && existing.visitRoute) || cust.visitRoute || "";
+    const initRouteNote = (existing && existing.visitRouteNote !== undefined) ? existing.visitRouteNote : (cust.visitRouteNote || "");
+    let selectedGender = (existing && existing.gender) || cust.gender || "";
+    let selectedBrowTreat = new Set((existing && Array.isArray(existing.browTreatments)) ? existing.browTreatments : []);
+    let selectedSkin = (existing && existing.skinType) || "";
+    const answers = (existing && existing.checklist && typeof existing.checklist === "object") ? { ...existing.checklist } : {};
+    const initAllergyAct = (existing && existing.allergyAction) || "";
+    const initDiscomfort = (existing && existing.discomfortDetail) || "";
+    const initBrowExpDate = (existing && existing.browExpDate) || "";
+    const initA1 = Boolean(existing);
+    const initPhoto = Boolean(existing && existing.photoConsent);
+    let existingSig = (existing && existing.signature) ? existing.signature : "";
+    let sigCleared = false;
     let signed = false;
     let drawing = false;
     let lastPt = null;
@@ -1948,7 +1962,7 @@
       <div class="modal-head">
         <div>
           <h3 class="modal-title">${isBrow ? "지니브로우 정보수집 및 시술동의서" : `#${esc(consentCat)} 정보수집 및 시술동의서`}</h3>
-          <div style="font-size:13px;color:var(--quiet);margin-top:2px;">${isNew ? `신규 고객 · ${esc(consentCat)} · 방문일 ${todayISO()}` : `${esc(cust.name)}님 · ${esc(cust.phone)} · 방문일 ${todayISO()}`}</div>
+          <div style="font-size:13px;color:var(--quiet);margin-top:2px;">${isNew ? `신규 고객 · ${esc(consentCat)} · 방문일 ${initDate}` : `${esc(cust.name)}님 · ${esc(cust.phone)} · ${existing ? `작성일 ${initDate}` : `방문일 ${initDate}`}`}</div>
         </div>
         <button type="button" class="btn btn-subtle btn-sm" id="cClose">닫기</button>
       </div>
@@ -1962,7 +1976,7 @@
           </div>
           <div>
             <label class="mini-label">생년월일</label>
-            <input class="input" id="cBirth" value="${esc(cust.birthdate || "")}" placeholder="예: 1998-05-12">
+            <input class="input" id="cBirth" value="${esc(initBirth)}" placeholder="예: 1998-05-12">
           </div>
         </div>
         ${isBrow ? `
@@ -1979,15 +1993,15 @@
           <input class="input" id="cPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13">
         </div>` : ""}
         <div style="margin-top:10px;">
-          <label class="mini-label">방문일 (오늘 날짜 자동)</label>
-          <input class="input" id="cVisitDate" type="date" value="${todayISO()}">
+          <label class="mini-label">방문일${existing ? "" : " (오늘 날짜 자동)"}</label>
+          <input class="input" id="cVisitDate" type="date" value="${esc(initDate)}">
         </div>
         <div style="margin-top:10px;">
           <label class="mini-label">방문 경로</label>
           <div class="chip-row" id="cRoutes">
             ${routes.map((r) => `<button type="button" class="chip ${selectedRoute === r ? "active" : ""}" data-r="${esc(r)}">${esc(r)}</button>`).join("")}
           </div>
-          <input class="input ${selectedRoute === "지인 소개" || selectedRoute === "기타" ? "" : "hidden"}" id="cRouteNote" style="margin-top:8px;" value="${esc(cust.visitRouteNote || "")}" placeholder="소개해 주신 분 / 기타 경로를 적어 주세요">
+          <input class="input ${selectedRoute === "지인 소개" || selectedRoute === "기타" ? "" : "hidden"}" id="cRouteNote" style="margin-top:8px;" value="${esc(initRouteNote)}" placeholder="소개해 주신 분 / 기타 경로를 적어 주세요">
         </div>
       </div>
 
@@ -1996,7 +2010,7 @@
         <label class="label">시술 선택 · 상담 내용</label>
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;" id="cBrowTreat">
           ${BROW_TREATMENTS.map((tr) => `
-            <button type="button" class="chip" data-bt="${esc(tr.id)}" style="height:auto;min-height:48px;padding:10px 12px;text-align:left;justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:3px;border-radius:12px;">
+            <button type="button" class="chip ${selectedBrowTreat.has(tr.id) ? "active" : ""}" data-bt="${esc(tr.id)}" style="height:auto;min-height:48px;padding:10px 12px;text-align:left;justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:3px;border-radius:12px;">
               <strong style="font-size:14px;">${esc(tr.id)}</strong>
               <span style="font-size:12px;font-weight:500;opacity:0.8;white-space:normal;line-height:1.4;">${esc(tr.desc)}</span>
             </button>
@@ -2004,36 +2018,39 @@
         </div>
         <label class="mini-label">피부 타입</label>
         <div class="chip-row" id="cSkinType">
-          ${BROW_SKIN_TYPES.map((sk) => `<button type="button" class="chip" data-sk="${esc(sk)}">${esc(sk)}</button>`).join("")}
+          ${BROW_SKIN_TYPES.map((sk) => `<button type="button" class="chip ${selectedSkin === sk ? "active" : ""}" data-sk="${esc(sk)}">${esc(sk)}</button>`).join("")}
         </div>
       </div>` : ""}
 
       <div class="field">
         <label class="label">Check list · 시술 전 체크</label>
         <div style="display:flex;flex-direction:column;gap:8px;" id="cChecklist">
-          ${activeChecklist.map((it) => `
+          ${activeChecklist.map((it) => {
+            const ans = answers[it.key] || "";
+            return `
             <div>
               <div class="yn-row" data-k="${it.key}">
                 <div class="yn-q">• ${esc(it.q)}${it.sub ? `<div class="yn-sub">(${esc(it.sub)})</div>` : ""}</div>
                 <div class="yn-btns">
-                  <button type="button" class="yn-btn" data-v="Yes">Yes</button>
-                  <button type="button" class="yn-btn" data-v="No">No</button>
+                  <button type="button" class="yn-btn ${ans === "Yes" ? "yes" : ""}" data-v="Yes">Yes</button>
+                  <button type="button" class="yn-btn ${ans === "No" ? "no" : ""}" data-v="No">No</button>
                 </div>
               </div>
               ${it.hasAllergyChoice ? `
                 <div class="allergy-choice">
-                  <label><input type="radio" name="cAllergyAct" value="stop_refund"><span>시술 중 알레르기 의심 시(부어오름, 따가움 등) 시술을 중단하고 환불 받겠습니다.</span></label>
-                  <label><input type="radio" name="cAllergyAct" value="continue"><span>시술 중 알레르기 의심 시(부어오름, 따가움 등) 시술을 계속 받겠습니다.</span></label>
+                  <label><input type="radio" name="cAllergyAct" value="stop_refund" ${initAllergyAct === "stop_refund" ? "checked" : ""}><span>시술 중 알레르기 의심 시(부어오름, 따가움 등) 시술을 중단하고 환불 받겠습니다.</span></label>
+                  <label><input type="radio" name="cAllergyAct" value="continue" ${initAllergyAct === "continue" ? "checked" : ""}><span>시술 중 알레르기 의심 시(부어오름, 따가움 등) 시술을 계속 받겠습니다.</span></label>
                 </div>
               ` : ""}
               ${it.hasDetail ? `
-                <input class="input" id="cDiscomfort" style="margin-top:6px;" placeholder="불편한 점이 있으셨다면 간략히 적어주세요">
+                <input class="input" id="cDiscomfort" style="margin-top:6px;" value="${esc(initDiscomfort)}" placeholder="불편한 점이 있으셨다면 간략히 적어주세요">
               ` : ""}
               ${it.hasDateDetail ? `
-                <input class="input" id="cBrowExpDate" style="margin-top:6px;" placeholder="${esc(it.detailPlaceholder || "있다면 받은 시기")}">
+                <input class="input" id="cBrowExpDate" style="margin-top:6px;" value="${esc(initBrowExpDate)}" placeholder="${esc(it.detailPlaceholder || "있다면 받은 시기")}">
               ` : ""}
             </div>
-          `).join("")}
+          `;
+          }).join("")}
         </div>
       </div>
 
@@ -2055,7 +2072,7 @@
       <div class="field">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
           <label class="label" style="margin:0;">《시술 동의서》</label>
-          <button type="button" class="btn btn-soft btn-sm" id="cAgreeAll">전체 동의</button>
+          <button type="button" class="btn btn-soft btn-sm" id="cAgreeAll">${initA1 && initPhoto ? "전체 해제" : "전체 동의"}</button>
         </div>
         <div class="notice-box" style="margin-bottom:10px;">
           ${isBrow ? `
@@ -2068,24 +2085,25 @@
           `}
         </div>
         <div class="check-list">
-          <label class="check-item"><input type="checkbox" id="cA1"><div><div class="check-t">[필수] 위 주의사항 및 시술 동의서를 모두 읽고 동의합니다.</div></div></label>
-          <label class="check-item"><input type="checkbox" id="cPhoto"><div><div class="check-t">[선택] SNS 사진 촬영 및 업로드에 동의합니다.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="cA1" ${initA1 ? "checked" : ""}><div><div class="check-t">[필수] 위 주의사항 및 시술 동의서를 모두 읽고 동의합니다.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="cPhoto" ${initPhoto ? "checked" : ""}><div><div class="check-t">[선택] SNS 사진 촬영 및 업로드에 동의합니다.</div></div></label>
         </div>
       </div>
 
       <div class="field">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-          <label class="label" style="margin:0;">${todayISO()} · 성명 ${esc(cust.name)} · 서명 (인) (선택)</label>
+          <label class="label" style="margin:0;">${esc(initDate)} · 성명 ${esc(cust.name)} · 서명 (인) (선택)</label>
           <button type="button" class="btn btn-subtle btn-sm" id="cSigClear">지우기</button>
         </div>
         <div class="sig-box">
+          ${existingSig ? `<img id="cSigPreview" src="${existingSig}" alt="저장된 서명" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:10px;pointer-events:none;background:#FFFFFF;">` : ""}
           <canvas id="cSigCanvas"></canvas>
-          <div class="sig-ph" id="cSigPh">손가락 또는 애플펜슬로 서명해 주세요</div>
+          <div class="sig-ph ${existingSig ? "hidden" : ""}" id="cSigPh">손가락 또는 애플펜슬로 서명해 주세요</div>
         </div>
       </div>
 
       <div class="err-box" id="cErr"></div>
-      <button type="button" class="btn btn-primary btn-block" id="cSave" style="min-height:52px;font-size:16px;">동의서 저장하기</button>
+      <button type="button" class="btn btn-primary btn-block" id="cSave" style="min-height:52px;font-size:16px;">${existing ? "수정 내용 저장하기" : "동의서 저장하기"}</button>
     `;
 
     $("#consentOverlay").classList.add("show");
@@ -2160,10 +2178,12 @@
     };
     canvas.addEventListener("pointerdown", (e) => {
       e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+      const sigPrev = $("#cSigPreview");
+      if (sigPrev) sigPrev.classList.add("hidden");
       drawing = true; lastPt = pt(e);
       ctx.beginPath(); ctx.arc(lastPt.x, lastPt.y, 1.4, 0, Math.PI*2);
       ctx.fillStyle = "#141821"; ctx.fill();
-      signed = true; $("#cSigPh").classList.add("hidden");
+      signed = true; sigCleared = false; $("#cSigPh").classList.add("hidden");
     });
     canvas.addEventListener("pointermove", (e) => {
       if (!drawing) return; e.preventDefault();
@@ -2178,6 +2198,10 @@
     $("#cSigClear").onclick = () => {
       const r = canvas.getBoundingClientRect();
       ctx.clearRect(0, 0, r.width, r.height);
+      const sigPrev = $("#cSigPreview");
+      if (sigPrev) sigPrev.classList.add("hidden");
+      existingSig = "";
+      sigCleared = true;
       signed = false; $("#cSigPh").classList.remove("hidden");
     };
 
@@ -2219,11 +2243,11 @@
         : ensureChartObj(cust);
       obj.consents = Array.isArray(obj.consents) ? obj.consents : [];
       const sameCatPrev = obj.consents.filter((x) => ((x && x.category) || "지니샵") === consentCat);
-      const prevSigEntry = !signed
-        ? [...sameCatPrev, ...obj.consents].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).find((x) => x && x.signature)
+      const prevSigEntry = (!signed && !sigCleared)
+        ? (existingSig ? { signature: existingSig, source: existing && existing.source } : [...sameCatPrev, ...obj.consents].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).find((x) => x && x.signature))
         : null;
       const rec = {
-        id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,6),
+        id: (existing && existing.id) || (Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,6)),
         category: consentCat,
         date: ($("#cVisitDate") && $("#cVisitDate").value) || todayISO(),
         birthdate: birthVal,
@@ -2265,7 +2289,7 @@
       try {
         ok = await saveChart(targetPhoneDigits, obj);
       } finally {
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "동의서 저장하기"; }
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = existing ? "수정 내용 저장하기" : "동의서 저장하기"; }
       }
       if (ok) {
         $("#consentOverlay").classList.remove("show");
@@ -2273,7 +2297,7 @@
         $("#appShell").classList.add("mobile-detail");
         renderSidebar();
         renderDetail();
-        toast(isNew ? "신규 고객 차트와 동의서가 저장됐어요!" : "동의서가 차트에 저장됐어요!");
+        toast(isNew ? "신규 고객 차트와 동의서가 저장됐어요!" : (existing ? "동의서 수정 내용이 저장됐어요!" : "동의서가 차트에 저장됐어요!"));
       }
     };
   }
@@ -2298,7 +2322,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1455";
+  const CHART_VERSION = "20270102-1515";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

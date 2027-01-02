@@ -1272,26 +1272,22 @@
     });
   }
 
-  // New Customer Modal
+  // New Customer Modal — pick category only, then jump straight into consent form
   $("#btnNewCust").addEventListener("click", () => {
     const ncCats = new Set([activeCategory === "지니브로우" ? "지니브로우" : "지니샵"]);
     $("#subModal").innerHTML = `
       <div class="modal-head">
-        <h3 class="modal-title">신규 고객 추가</h3>
+        <h3 class="modal-title">신규 고객</h3>
         <button type="button" class="btn btn-subtle btn-sm" id="subClose">닫기</button>
       </div>
       <div class="field">
-        <label class="label">카테고리</label>
+        <label class="label">카테고리 선택</label>
         <div class="chip-row" id="ncCatRow">
           <button type="button" class="chip ${ncCats.has("지니샵") ? "active" : ""}" data-ncat="지니샵">지니샵</button>
           <button type="button" class="chip ${ncCats.has("지니브로우") ? "active" : ""}" data-ncat="지니브로우">지니브로우</button>
         </div>
       </div>
-      <div class="field"><label class="label">성함 *</label><input class="input" id="ncName" placeholder="예: 김지니"></div>
-      <div class="field"><label class="label">연락처 *</label><input class="input" id="ncPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13"></div>
-      <div class="field"><label class="label">메모</label><textarea class="textarea" id="ncMemo" placeholder="특이사항·선호 스타일"></textarea></div>
-      <div class="err-box" id="ncErr"></div>
-      <button type="button" class="btn btn-primary btn-block" id="ncSave">추가하고 차트 열기</button>
+      <button type="button" class="btn btn-primary btn-block" id="ncNext">다음 (동의서 작성)</button>
     `;
     $("#subOverlay").classList.add("show");
     $("#subClose").onclick = () => $("#subOverlay").classList.remove("show");
@@ -1303,28 +1299,9 @@
         $$("#ncCatRow .chip").forEach((x) => x.classList.toggle("active", ncCats.has(x.dataset.ncat)));
       };
     });
-    $("#ncPhone").addEventListener("input", (e) => { e.target.value = formatPhone(e.target.value); });
-    $("#ncSave").onclick = async () => {
-      const name = $("#ncName").value.trim();
-      const phone = $("#ncPhone").value.trim();
-      const p = digits(phone);
-      const err = $("#ncErr");
-      if (!name) { err.textContent = "성함을 입력해 주세요."; err.classList.add("show"); return; }
-      if (p.length < 9) { err.textContent = "연락처를 정확히 입력해 주세요."; err.classList.add("show"); return; }
-      const existing = chartsByPhone[p] || { phone: formatPhone(p), name, memo: "", visits: {}, manualVisits: [], consents: [] };
-      existing.name = name;
-      existing.phone = formatPhone(p);
-      existing.categories = Array.from(ncCats);
-      if ($("#ncMemo").value.trim()) existing.memo = $("#ncMemo").value.trim();
-      const ok = await saveChart(p, existing);
-      if (ok) {
-        $("#subOverlay").classList.remove("show");
-        selectedPhone = p;
-        $("#appShell").classList.add("mobile-detail");
-        renderSidebar();
-        renderDetail();
-        toast("고객 차트를 만들었어요.");
-      }
+    $("#ncNext").onclick = () => {
+      $("#subOverlay").classList.remove("show");
+      openConsentModal({ isNew: true, name: "", phone: "", phoneDigits: "", categories: Array.from(ncCats) });
     };
   });
 
@@ -1549,6 +1526,7 @@
 
   // Customer-facing Consent Form Modal (PDF Exact Mirror — iPad handover mode)
   function openConsentModal(cust) {
+    const isNew = Boolean(cust.isNew);
     const routes = ["네이버 검색", "인스타그램", "지인 소개", "기타"];
     let selectedRoute = cust.visitRoute || "";
     const answers = {};
@@ -1559,8 +1537,8 @@
     $("#consentModal").innerHTML = `
       <div class="modal-head">
         <div>
-          <h3 class="modal-title">#지니샵 정보수집 및 시술동의서</h3>
-          <div style="font-size:13px;color:var(--quiet);margin-top:2px;">${esc(cust.name)}님 · ${esc(cust.phone)} · 방문일 ${todayISO()}</div>
+          <h3 class="modal-title">#${esc((cust.categories && cust.categories[0]) || "지니샵")} 정보수집 및 시술동의서</h3>
+          <div style="font-size:13px;color:var(--quiet);margin-top:2px;">${isNew ? `신규 고객 · ${(cust.categories || ["지니샵"]).join(" · ")} · 방문일 ${todayISO()}` : `${esc(cust.name)}님 · ${esc(cust.phone)} · 방문일 ${todayISO()}`}</div>
         </div>
         <button type="button" class="btn btn-subtle btn-sm" id="cClose">닫기</button>
       </div>
@@ -1569,14 +1547,19 @@
         <label class="label">Information · 기본 정보</label>
         <div class="field-2">
           <div>
-            <label class="mini-label">성명</label>
-            <input class="input" value="${esc(cust.name)}" readonly style="opacity:0.85;">
+            <label class="mini-label">성명${isNew ? " *" : ""}</label>
+            <input class="input" id="cName" value="${esc(cust.name || "")}" placeholder="예: 김지니" ${isNew ? "" : 'readonly style="opacity:0.85;"'}>
           </div>
           <div>
             <label class="mini-label">생년월일</label>
             <input class="input" id="cBirth" value="${esc(cust.birthdate || "")}" placeholder="예: 1998-05-12">
           </div>
         </div>
+        ${isNew ? `
+        <div style="margin-top:10px;">
+          <label class="mini-label">연락처 *</label>
+          <input class="input" id="cPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13">
+        </div>` : ""}
         <div style="margin-top:10px;">
           <label class="mini-label">방문일 (오늘 날짜 자동)</label>
           <input class="input" id="cVisitDate" type="date" value="${todayISO()}">
@@ -1733,8 +1716,28 @@
       signed = false; $("#cSigPh").classList.remove("hidden");
     };
 
+    if (isNew && $("#cPhone")) {
+      $("#cPhone").addEventListener("input", (e) => { e.target.value = formatPhone(e.target.value); });
+    }
     $("#cSave").onclick = async () => {
       const err = $("#cErr");
+      let targetName = cust.name;
+      let targetPhoneDigits = cust.phoneDigits;
+      let targetPhone = cust.phone;
+      if (isNew) {
+        targetName = ($("#cName").value || "").trim();
+        targetPhone = ($("#cPhone").value || "").trim();
+        targetPhoneDigits = digits(targetPhone);
+        if (!targetName) {
+          err.textContent = "성함을 입력해 주세요.";
+          err.classList.add("show"); return;
+        }
+        if (targetPhoneDigits.length < 9) {
+          err.textContent = "연락처를 정확히 입력해 주세요.";
+          err.classList.add("show"); return;
+        }
+        targetPhone = formatPhone(targetPhoneDigits);
+      }
       if (!$("#cA1").checked) {
         err.textContent = "필수 동의 항목에 체크해 주세요.";
         err.classList.add("show"); return;
@@ -1762,9 +1765,14 @@
         createdAt: now.toISOString(),
         createdAtLabel: `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
       };
-      const obj = ensureChartObj(cust);
-      obj.name = cust.name;
-      obj.phone = cust.phone;
+      const obj = isNew
+        ? (chartsByPhone[targetPhoneDigits] || { phone: targetPhone, name: targetName, memo: "", visits: {}, manualVisits: [], consents: [] })
+        : ensureChartObj(cust);
+      obj.name = targetName;
+      obj.phone = targetPhone;
+      if (isNew && cust.categories && cust.categories.length) {
+        obj.categories = cust.categories;
+      }
       if (birthVal) obj.birthdate = birthVal;
       if (selectedRoute) {
         obj.visitRoute = selectedRoute;
@@ -1772,11 +1780,14 @@
       }
       obj.consents = Array.isArray(obj.consents) ? obj.consents : [];
       obj.consents.push(rec);
-      const ok = await saveChart(cust.phoneDigits, obj);
+      const ok = await saveChart(targetPhoneDigits, obj);
       if (ok) {
         $("#consentOverlay").classList.remove("show");
+        selectedPhone = targetPhoneDigits;
+        $("#appShell").classList.add("mobile-detail");
+        renderSidebar();
         renderDetail();
-        toast("동의서가 차트에 저장됐어요!");
+        toast(isNew ? "신규 고객 차트와 동의서가 저장됐어요!" : "동의서가 차트에 저장됐어요!");
       }
     };
   }
@@ -1801,7 +1812,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1253";
+  const CHART_VERSION = "20270102-1305";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

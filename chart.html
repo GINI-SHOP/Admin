@@ -911,7 +911,13 @@
       visitList.sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
       const activeVisits = visitList.filter((v) => v.status !== "cancelled");
       const confirmedTotal = visitList.filter((v) => v.status === "confirmed").reduce((s, v) => s + (v.price || 0), 0);
-      const hasToday = visitList.some((v) => v.date === t && v.status !== "cancelled");
+      const hasTodayConsent = c.consents.some((ct) => {
+        if (!ct) return false;
+        if (ct.date === t) return true;
+        if (ct.createdAtLabel && String(ct.createdAtLabel).slice(0, 10) === t) return true;
+        return false;
+      });
+      const hasToday = visitList.some((v) => v.date === t && v.status !== "cancelled") || hasTodayConsent;
       const latestConsent = [...c.consents].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0] || null;
       const latestVisit = activeVisits[0] || visitList[0] || null;
 
@@ -2295,6 +2301,7 @@
         $("#consentOverlay").classList.remove("show");
         selectedPhone = targetPhoneDigits;
         $("#appShell").classList.add("mobile-detail");
+        parseDataFromMemory();
         renderSidebar();
         renderDetail();
         toast(isNew ? "신규 고객 차트와 동의서가 저장됐어요!" : (existing ? "동의서 수정 내용이 저장됐어요!" : "동의서가 차트에 저장됐어요!"));
@@ -2322,7 +2329,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1515";
+  const CHART_VERSION = "20270102-1555";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

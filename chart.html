@@ -1011,7 +1011,7 @@
       : null;
 
     const visitsHtml = cust.visitList.length
-      ? cust.visitList.map((v) => {
+      ? [...cust.visitList].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map((v) => {
           const m = v.meta || {};
           const menusText = v.menus.length ? v.menus.join(", ") : "메뉴 미입력";
           const payText = payLabel(v.payMethod);
@@ -1811,7 +1811,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270101-2349";
+  const CHART_VERSION = "20270102-1241";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

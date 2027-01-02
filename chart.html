@@ -686,11 +686,13 @@
     try {
       const key = `gini_v1_chart_${phoneDigits}`;
       chartObj.updatedAt = new Date().toISOString();
+      const serialized = JSON.stringify(chartObj);
       chartsByPhone[phoneDigits] = chartObj;
+      rawKV[key] = serialized;
       await sbRpc("gini_admin_set", {
         p_pin: adminPin,
         p_key: key,
-        p_value: JSON.stringify(chartObj)
+        p_value: serialized
       });
       parseDataFromMemory();
       renderSidebar();
@@ -1570,7 +1572,7 @@
           closeDv();
           if (ok) {
             delete window._selectedVisitByPhone[cust.phoneDigits];
-            parseData();
+            parseDataFromMemory();
             renderSidebar();
             renderDetail();
             toast("시술 일지를 삭제했어요.");
@@ -2221,7 +2223,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1445";
+  const CHART_VERSION = "20270102-1448";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

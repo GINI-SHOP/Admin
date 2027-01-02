@@ -1401,8 +1401,11 @@
       ? chartsByPhone[cust.phoneDigits].consents.length
       : 0;
     const hasBooking = cust.visitList.some((v) => !String(v.vid || "").startsWith("manual_"));
-    $("#subTitle").textContent = "차트 삭제 확인";
-    $("#subBody").innerHTML = `
+    $("#subModal").innerHTML = `
+      <div class="modal-head">
+        <h3 class="modal-title">차트 삭제 확인</h3>
+        <button type="button" class="btn btn-subtle btn-sm" id="subClose">닫기</button>
+      </div>
       <div style="padding:14px;border-radius:14px;background:var(--red-soft);color:var(--red);font-size:13.5px;line-height:1.55;margin-bottom:14px;">
         <strong>${esc(cust.name)} (${esc(cust.phone)})</strong>님의 차트를 삭제할까요?<br>
         삭제하면 되돌릴 수 없어요.
@@ -1798,7 +1801,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1251";
+  const CHART_VERSION = "20270102-1253";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

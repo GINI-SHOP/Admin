@@ -768,6 +768,31 @@
     { key: "sensitiveSkin", q: "평상시 알레르기성 체질 및 피부가 예민하신 편인가요?" },
     { key: "eyeClinic6m", q: "최근 6개월 이내 안과 치료를 받으신 경험이 있나요?", sub: "라식 또는 라섹 및 이외 시술 포함" }
   ];
+
+  // 지니브로우 원본 PDF (2027-01-02 반영)
+  const BROW_CHECKLIST = [
+    { key: "browExp", q: "과거에 자연눈썹 시술을 받으신 경험이 있으신가요?", hasDateDetail: true, detailPlaceholder: "있다면 받은 시기를 적어주세요" },
+    { key: "numbingAllergy", q: "시술 전 바르는 연고 알레르기가 있습니까?" },
+    { key: "disease", q: "금속알러지, 켈로이드, 피부질환, 혈우병, 혈압 등 질병이 있으신가요?" },
+    { key: "pregnant", q: "임신 or 수유 or 생리중이신가요?" },
+    { key: "medication", q: "현재 치료중이거나 복용중인 약물(당뇨, 혈압약, 여드름 치료제 등)이 있으신가요?" },
+    { key: "surgery6m", q: "최근 6개월 이내 수술경험(라식/라섹/성형)이 있으신가요?" },
+    { key: "eyeOrLens", q: "눈 질환(다래끼, 결막염) 또는 렌즈를 착용하고 있으신가요?" }
+  ];
+  const BROW_AFTERCARE = [
+    { main: "시술 후 일주일 동안 시술 부위에 물이 직접 닿지 않게 주의해 주세요." },
+    { main: "시술 부위는 일주일 동안 비비거나 긁지 않게 주의해 주세요.", tip: "강제로 딱지 떼는 행위 X (얼룩질 수 있음)" },
+    { main: "땀나는 운동, 사우나, 뜨거운 물로 목욕 등은 일주일 간 피해 주세요." },
+    { main: "시술 직후보다 2~3일 뒤 시술 부위는 진하게 변하나, 탈각 후엔 자연스러운 색감으로 남으니 염려치 마세요." },
+    { main: "일주일 동안 하루에 약 4~5번 정도 재생크림을 발라 시술 부위가 건조해지지 않게 해 주세요." },
+    { main: "피부 타입에 따라 1차 시술 시에는 30~50% 이상 탈각되거나, 양쪽이 조금 다르게 탈각될 수 있음", tip: "(리터치 때 교정해 드립니다.)" }
+  ];
+  const BROW_TREATMENTS = [
+    { id: "콤보 눈썹", desc: "타고난 눈썹결을 따라 한 올 한 올 그린 뒤 비어있는 부분에 음영감을 주는 기법 (숱이 적고 옅으신 분 추천)" },
+    { id: "수지 눈썹", desc: "작은 점을 면으로 그려 자연스러운 음영감을 표현하는 기법 (빈약한 숱·비대칭·흉터·잔흔 있으신 분 추천)" },
+    { id: "미인점", desc: "원하시는 위치에 미인점 (1~3개)" }
+  ];
+  const BROW_SKIN_TYPES = ["지성피부", "건성피부", "예민한 피부"];
   const PDF_AFTERCARE = [
     { main: "시술 직후 3시간은 세안을 하지 않습니다.", tip: "고정하는 시간이 예쁜 컬을 오래 유지합니다." },
     { main: "눈을 비비거나 문지르는 행동은 피해 주세요.", tip: "컬이 풀리거나 틀어질 수 있으며, 자극으로 인한 모 빠짐 현상이 있을 수 있습니다." },
@@ -1648,22 +1673,33 @@
 
   // Consent Detail Modal
   function openConsentDetailModal(cust, ct) {
+    const isBrowCt = (ct.category || "") === "지니브로우";
+    const listRef = isBrowCt ? BROW_CHECKLIST : PDF_CHECKLIST;
     const checkHtml = ct.checklist && typeof ct.checklist === "object"
-      ? PDF_CHECKLIST.map((it) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;"><span>• ${esc(it.q)}</span><strong style="color:${ct.checklist[it.key] === "Yes" ? "var(--amber)" : "var(--key)"};flex-shrink:0;">${esc(ct.checklist[it.key] || "-")}</strong></div>`).join("")
+      ? listRef.map((it) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;"><span>• ${esc(it.q)}</span><strong style="color:${ct.checklist[it.key] === "Yes" ? "var(--amber)" : "var(--key)"};flex-shrink:0;">${esc(ct.checklist[it.key] || "-")}</strong></div>`).join("")
       : `<div>${esc(ct.healthFlags && ct.healthFlags.length ? ct.healthFlags.join(", ") : "특이사항 없음")}</div>`;
     $("#subModal").innerHTML = `
       <div class="modal-head">
-        <h3 class="modal-title">${esc(cust.name)}님 · ${esc(ct.date)} 동의서</h3>
+        <h3 class="modal-title">${esc(cust.name)}님 · ${esc(ct.category || "지니샵")} 동의서 (${esc(ct.date)})</h3>
         <button type="button" class="btn btn-subtle btn-sm" id="subClose">닫기</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;font-size:13.5px;">
         <div style="background:var(--fill);padding:10px 12px;border-radius:12px;">
+          ${ct.gender ? `<strong>성별:</strong> ${esc(ct.gender)} &nbsp;·&nbsp; ` : ""}
           <strong>생년월일:</strong> ${esc(ct.birthdate || cust.birthdate || "-")} &nbsp;·&nbsp;
           <strong>방문 경로:</strong> ${esc(ct.visitRoute ? (ct.visitRouteNote ? `${ct.visitRoute} (${ct.visitRouteNote})` : ct.visitRoute) : "-")}
         </div>
+        ${isBrowCt && ((ct.browTreatments && ct.browTreatments.length) || ct.skinType) ? `
+          <div style="background:var(--fill);padding:10px 12px;border-radius:12px;">
+            ${ct.browTreatments && ct.browTreatments.length ? `<strong>시술 선택:</strong> ${esc(ct.browTreatments.join(", "))}` : ""}
+            ${ct.browTreatments && ct.browTreatments.length && ct.skinType ? " &nbsp;·&nbsp; " : ""}
+            ${ct.skinType ? `<strong>피부 타입:</strong> ${esc(ct.skinType)}` : ""}
+          </div>
+        ` : ""}
         <div style="background:var(--fill);padding:10px 12px;border-radius:12px;">
           <div style="font-weight:700;margin-bottom:6px;">Check list</div>
           ${checkHtml}
+          ${ct.browExpDate ? `<div style="margin-top:6px;font-size:12.5px;"><strong>자연눈썹 시술 시기:</strong> ${esc(ct.browExpDate)}</div>` : ""}
           ${ct.allergyAction ? `<div style="margin-top:6px;font-size:12.5px;"><strong>알레르기 의심 시:</strong> ${ct.allergyAction === "stop_refund" ? "시술 중단 및 환불" : "시술 계속 진행"}</div>` : ""}
           ${ct.discomfortDetail ? `<div style="margin-top:4px;font-size:12.5px;"><strong>불편 사항:</strong> ${esc(ct.discomfortDetail)}</div>` : ""}
         </div>
@@ -1704,8 +1740,15 @@
   // Customer-facing Consent Form Modal (PDF Exact Mirror — iPad handover mode)
   function openConsentModal(cust) {
     const isNew = Boolean(cust.isNew);
-    const routes = ["네이버 검색", "인스타그램", "지인 소개", "기타"];
+    const consentCat = (cust.categories && cust.categories[0]) || (activeCategory === "지니브로우" ? "지니브로우" : "지니샵");
+    const isBrow = consentCat === "지니브로우";
+    const routes = isBrow ? ["인스타그램", "지인 소개", "기타"] : ["네이버 검색", "인스타그램", "지인 소개", "기타"];
+    const activeChecklist = isBrow ? BROW_CHECKLIST : PDF_CHECKLIST;
+    const activeAftercare = isBrow ? BROW_AFTERCARE : PDF_AFTERCARE;
     let selectedRoute = cust.visitRoute || "";
+    let selectedGender = cust.gender || "";
+    let selectedBrowTreat = new Set();
+    let selectedSkin = "";
     const answers = {};
     let signed = false;
     let drawing = false;
@@ -1714,8 +1757,8 @@
     $("#consentModal").innerHTML = `
       <div class="modal-head">
         <div>
-          <h3 class="modal-title">#${esc((cust.categories && cust.categories[0]) || "지니샵")} 정보수집 및 시술동의서</h3>
-          <div style="font-size:13px;color:var(--quiet);margin-top:2px;">${isNew ? `신규 고객 · ${(cust.categories || ["지니샵"]).join(" · ")} · 방문일 ${todayISO()}` : `${esc(cust.name)}님 · ${esc(cust.phone)} · 방문일 ${todayISO()}`}</div>
+          <h3 class="modal-title">${isBrow ? "지니브로우 정보수집 및 시술동의서" : `#${esc(consentCat)} 정보수집 및 시술동의서`}</h3>
+          <div style="font-size:13px;color:var(--quiet);margin-top:2px;">${isNew ? `신규 고객 · ${esc(consentCat)} · 방문일 ${todayISO()}` : `${esc(cust.name)}님 · ${esc(cust.phone)} · 방문일 ${todayISO()}`}</div>
         </div>
         <button type="button" class="btn btn-subtle btn-sm" id="cClose">닫기</button>
       </div>
@@ -1732,6 +1775,14 @@
             <input class="input" id="cBirth" value="${esc(cust.birthdate || "")}" placeholder="예: 1998-05-12">
           </div>
         </div>
+        ${isBrow ? `
+        <div style="margin-top:10px;">
+          <label class="mini-label">성별 (남/여)</label>
+          <div class="chip-row" id="cGender">
+            <button type="button" class="chip ${selectedGender === "남" ? "active" : ""}" data-g="남">남</button>
+            <button type="button" class="chip ${selectedGender === "여" ? "active" : ""}" data-g="여">여</button>
+          </div>
+        </div>` : ""}
         ${isNew ? `
         <div style="margin-top:10px;">
           <label class="mini-label">연락처 *</label>
@@ -1750,10 +1801,27 @@
         </div>
       </div>
 
+      ${isBrow ? `
+      <div class="field">
+        <label class="label">시술 선택 · 상담 내용</label>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;" id="cBrowTreat">
+          ${BROW_TREATMENTS.map((tr) => `
+            <button type="button" class="chip" data-bt="${esc(tr.id)}" style="height:auto;min-height:48px;padding:10px 12px;text-align:left;justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:3px;border-radius:12px;">
+              <strong style="font-size:14px;">${esc(tr.id)}</strong>
+              <span style="font-size:12px;font-weight:500;opacity:0.8;white-space:normal;line-height:1.4;">${esc(tr.desc)}</span>
+            </button>
+          `).join("")}
+        </div>
+        <label class="mini-label">피부 타입</label>
+        <div class="chip-row" id="cSkinType">
+          ${BROW_SKIN_TYPES.map((sk) => `<button type="button" class="chip" data-sk="${esc(sk)}">${esc(sk)}</button>`).join("")}
+        </div>
+      </div>` : ""}
+
       <div class="field">
         <label class="label">Check list · 시술 전 체크</label>
         <div style="display:flex;flex-direction:column;gap:8px;" id="cChecklist">
-          ${PDF_CHECKLIST.map((it) => `
+          ${activeChecklist.map((it) => `
             <div>
               <div class="yn-row" data-k="${it.key}">
                 <div class="yn-q">• ${esc(it.q)}${it.sub ? `<div class="yn-sub">(${esc(it.sub)})</div>` : ""}</div>
@@ -1771,6 +1839,9 @@
               ${it.hasDetail ? `
                 <input class="input" id="cDiscomfort" style="margin-top:6px;" placeholder="불편한 점이 있으셨다면 간략히 적어주세요">
               ` : ""}
+              ${it.hasDateDetail ? `
+                <input class="input" id="cBrowExpDate" style="margin-top:6px;" placeholder="${esc(it.detailPlaceholder || "있다면 받은 시기")}">
+              ` : ""}
             </div>
           `).join("")}
         </div>
@@ -1779,7 +1850,7 @@
       <div class="field">
         <label class="label">※ 시술 후 주의사항 ※</label>
         <div class="notice-box">
-          ${PDF_AFTERCARE.map((item) => `
+          ${activeAftercare.map((item) => `
             <div class="notice-item">
               <span class="notice-dot">•</span>
               <div class="notice-text">
@@ -1797,12 +1868,18 @@
           <button type="button" class="btn btn-soft btn-sm" id="cAgreeAll">전체 동의</button>
         </div>
         <div class="notice-box" style="margin-bottom:10px;">
-          <p style="font-weight:700;margin-bottom:8px;">본인 [ ${esc(cust.name)} ]은(는) 시술 내용에 있어 다음과 같은 사항에 동의합니다.</p>
-          ${PDF_AGREE_ITEMS.map((line) => `<p>${esc(line)}</p>`).join("")}
+          ${isBrow ? `
+            <p style="font-weight:700;margin-bottom:8px;">▲ 시술 내용에 있어 다음과 같은 사항에 동의합니다. ▲</p>
+            <p>지니 브로우의 시술로부터 본인의 특이 체질로 나타날 수 있는 부작용과 후유증이 있을 수 있다는 것을 인지한 후 시술을 받을 것인지 결정할 수 있도록 충분한 정보 제공을 받았으며, 이로 인한 사유로 환불은 요구할 수 없음을 인식하고 본인은 이에 자발적으로 동의하며, 시술 후 발생하는 모든 책임이 본인에게 있음을 인지하며 시술 결과에 있어 어떠한 이의제기를 (지니브로우)에게 하지 않겠습니다.</p>
+            <p style="font-weight:600;margin-top:8px;">본 동의서는 본인( ${esc(cust.name)} )이 직접 작성했으며, 시술 받을 것을 희망합니다.</p>
+          ` : `
+            <p style="font-weight:700;margin-bottom:8px;">본인 [ ${esc(cust.name)} ]은(는) 시술 내용에 있어 다음과 같은 사항에 동의합니다.</p>
+            ${PDF_AGREE_ITEMS.map((line) => `<p>${esc(line)}</p>`).join("")}
+          `}
         </div>
         <div class="check-list">
-          <label class="check-item"><input type="checkbox" id="cA1"><div><div class="check-t">[필수] 위 주의사항 및 시술 동의서 1~3번을 모두 읽고 동의합니다.</div></div></label>
-          <label class="check-item"><input type="checkbox" id="cPhoto"><div><div class="check-t">[선택] SNS 업로드(시술 사진 포트폴리오 활용)에 동의합니다.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="cA1"><div><div class="check-t">[필수] 위 주의사항 및 시술 동의서를 모두 읽고 동의합니다.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="cPhoto"><div><div class="check-t">[선택] SNS 사진 촬영 및 업로드에 동의합니다.</div></div></label>
         </div>
       </div>
 
@@ -1823,6 +1900,27 @@
 
     $("#consentOverlay").classList.add("show");
     $("#cClose").onclick = () => $("#consentOverlay").classList.remove("show");
+
+    $$("#cGender .chip").forEach((ch) => {
+      ch.onclick = () => {
+        selectedGender = ch.dataset.g;
+        $$("#cGender .chip").forEach((x) => x.classList.toggle("active", x === ch));
+      };
+    });
+    $$("#cBrowTreat .chip").forEach((ch) => {
+      ch.onclick = () => {
+        const bt = ch.dataset.bt;
+        if (selectedBrowTreat.has(bt)) selectedBrowTreat.delete(bt);
+        else selectedBrowTreat.add(bt);
+        ch.classList.toggle("active", selectedBrowTreat.has(bt));
+      };
+    });
+    $$("#cSkinType .chip").forEach((ch) => {
+      ch.onclick = () => {
+        selectedSkin = ch.dataset.sk;
+        $$("#cSkinType .chip").forEach((x) => x.classList.toggle("active", x === ch));
+      };
+    });
 
     $$("#cRoutes .chip").forEach((ch) => {
       ch.onclick = () => {
@@ -1923,14 +2021,13 @@
       const now = new Date();
       const pad = (n) => String(n).padStart(2,"0");
       const allergyRadio = document.querySelector('input[name="cAllergyAct"]:checked');
-      const healthFlags = PDF_CHECKLIST.filter((it) => answers[it.key] === "Yes").map((it) => it.q);
+      const healthFlags = activeChecklist.filter((it) => answers[it.key] === "Yes").map((it) => it.q);
       const birthVal = $("#cBirth").value.trim();
       const routeNoteVal = $("#cRouteNote").value.trim();
       const obj = isNew
         ? (chartsByPhone[targetPhoneDigits] || { phone: targetPhone, name: targetName, memo: "", visits: {}, manualVisits: [], consents: [] })
         : ensureChartObj(cust);
       obj.consents = Array.isArray(obj.consents) ? obj.consents : [];
-      const consentCat = (cust.categories && cust.categories[0]) || (activeCategory === "지니브로우" ? "지니브로우" : "지니샵");
       const sameCatPrev = obj.consents.filter((x) => ((x && x.category) || "지니샵") === consentCat);
       const prevSigEntry = !signed
         ? [...sameCatPrev, ...obj.consents].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).find((x) => x && x.signature)
@@ -1940,11 +2037,17 @@
         category: consentCat,
         date: ($("#cVisitDate") && $("#cVisitDate").value) || todayISO(),
         birthdate: birthVal,
+        ...(selectedGender ? { gender: selectedGender } : {}),
+        ...(isBrow ? {
+          browTreatments: Array.from(selectedBrowTreat),
+          skinType: selectedSkin,
+          browExpDate: ($("#cBrowExpDate") && $("#cBrowExpDate").value.trim()) || ""
+        } : {}),
         visitRoute: selectedRoute,
         visitRouteNote: (selectedRoute === "지인 소개" || selectedRoute === "기타") ? routeNoteVal : "",
         checklist: { ...answers },
         allergyAction: allergyRadio ? allergyRadio.value : "",
-        discomfortDetail: ($("#cDiscomfort").value || "").trim(),
+        discomfortDetail: ($("#cDiscomfort") && $("#cDiscomfort").value.trim()) || "",
         healthFlags,
         menus: cust.latestVisit && cust.latestVisit.menus ? cust.latestVisit.menus : [],
         photoConsent: $("#cPhoto").checked,
@@ -2005,7 +2108,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1348";
+  const CHART_VERSION = "20270102-1354";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

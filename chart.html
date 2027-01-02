@@ -1085,6 +1085,7 @@
             </div>
           </div>
           <div class="hero-actions">
+            ${latestConsent ? `<button type="button" class="btn btn-soft" id="btnViewConsent">동의서 보기</button>` : ""}
             <button type="button" class="btn btn-primary" id="btnTakeConsent">전자동의서 받기</button>
           </div>
         </div>
@@ -1190,6 +1191,8 @@
       $("#appShell").classList.remove("mobile-detail");
     });
 
+    const viewConsentBtn = $("#btnViewConsent");
+    if (viewConsentBtn && latestConsent) viewConsentBtn.addEventListener("click", () => openConsentDetailModal(cust, latestConsent));
     $("#btnTakeConsent").addEventListener("click", () => openConsentModal(cust));
     $("#btnAddManualVisit").addEventListener("click", () => openManualVisitModal(cust));
     const delChartBtn = $("#btnDeleteChart");
@@ -1780,7 +1783,14 @@
       }
       obj.consents = Array.isArray(obj.consents) ? obj.consents : [];
       obj.consents.push(rec);
-      const ok = await saveChart(targetPhoneDigits, obj);
+      const saveBtn = $("#cSave");
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "저장 중..."; }
+      let ok = false;
+      try {
+        ok = await saveChart(targetPhoneDigits, obj);
+      } finally {
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "동의서 저장하기"; }
+      }
       if (ok) {
         $("#consentOverlay").classList.remove("show");
         selectedPhone = targetPhoneDigits;
@@ -1812,7 +1822,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1305";
+  const CHART_VERSION = "20270102-1312";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

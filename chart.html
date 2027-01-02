@@ -1058,22 +1058,19 @@
       activeVid = null;
       delete window._selectedVisitByPhone[cust.phoneDigits];
     }
-    const activeVisitObj = activeVid ? (sortedVisits.find((v) => v.vid === activeVid) || null) : null;
-
-    const visitsHtml = activeVisitObj
-      ? [activeVisitObj].map((v) => {
+    const buildVisitEditCardHtml = (v) => {
           const m = v.meta || {};
           const menusText = v.menus.length ? v.menus.join(", ") : "메뉴 미입력";
           const payText = payLabel(v.payMethod);
           return `
-            <div class="visit-card" data-vid="${esc(v.vid)}">
+            <div class="visit-card" data-vid="${esc(v.vid)}" style="margin:0;background:#FFFFFF;border:1px solid #D7E0F0;border-radius:12px;">
               <div class="visit-head">
                 <span class="visit-date">${esc(v.date)} ${esc(v.time)}</span>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
                   ${v.type === "manual" ? `<span class="tag tag-gray">직접 추가</span>` : statusBadge(v.status)}
                   ${v.visitType ? `<span class="tag ${v.visitType === "재방문" ? "tag-green" : "tag-blue"}">${esc(v.visitType)}</span>` : ""}
                   ${payText ? `<span class="tag tag-gray">${esc(payText)}</span>` : ""}
-                  <button type="button" class="btn btn-subtle btn-sm" id="btnSwitchNewCard" style="min-height:26px;padding:0 10px;font-size:12px;">새로 적기</button>
+                  <button type="button" class="btn btn-subtle btn-sm" id="btnSwitchNewCard" style="min-height:26px;padding:0 10px;font-size:12px;">닫기</button>
                 </div>
               </div>
               <div class="visit-info">
@@ -1119,8 +1116,9 @@
               </div>
             </div>
           `;
-        }).join("")
-      : `
+    };
+
+    const visitsHtml = `
             <div class="visit-card" id="newVisitCard">
               <div class="visit-head">
                 <span class="visit-date">새 시술 일지 작성</span>
@@ -1287,7 +1285,9 @@
                   if (m.note) noteParts.push(m.note);
                   const extraNote = noteParts.join(" · ");
                   const isActive = v.vid === activeVid;
-                  return `<tr data-pick-vid="${esc(v.vid)}" class="${isActive ? "active-row" : ""}"><td>${esc(v.date)}</td><td>${esc(mainText)}</td><td>${esc(extraNote)}</td></tr>`;
+                  const mainRow = `<tr data-pick-vid="${esc(v.vid)}" class="${isActive ? "active-row" : ""}"><td>${esc(v.date)}</td><td>${esc(mainText)}</td><td>${esc(extraNote)}</td></tr>`;
+                  if (!isActive) return mainRow;
+                  return mainRow + `<tr class="inline-edit-row"><td colspan="3" style="padding:8px 4px 10px;background:#F4F7FC;white-space:normal;border-bottom:1.5px solid var(--key);">${buildVisitEditCardHtml(v)}</td></tr>`;
                 }).join("")}
               </tbody>
             </table>
@@ -1315,17 +1315,12 @@
     $$("[data-pick-vid]").forEach((row) => {
       row.addEventListener("click", () => {
         const pickedVid = row.dataset.pickVid;
-        window._selectedVisitByPhone[cust.phoneDigits] = pickedVid;
+        if (window._selectedVisitByPhone[cust.phoneDigits] === pickedVid) {
+          delete window._selectedVisitByPhone[cust.phoneDigits];
+        } else {
+          window._selectedVisitByPhone[cust.phoneDigits] = pickedVid;
+        }
         renderDetail();
-        requestAnimationFrame(() => {
-          const card = document.querySelector(`.visit-card[data-vid="${CSS.escape(pickedVid)}"]`);
-          if (card) {
-            card.style.outline = "2px solid var(--key)";
-            card.style.outlineOffset = "2px";
-            card.scrollIntoView({ behavior: "smooth", block: "center" });
-            setTimeout(() => { card.style.outline = ""; card.style.outlineOffset = ""; }, 1200);
-          }
-        });
       });
     });
 
@@ -2358,7 +2353,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1609";
+  const CHART_VERSION = "20270102-1623";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

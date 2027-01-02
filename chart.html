@@ -1014,14 +1014,13 @@
       : null;
 
     const sortedVisits = [...cust.visitList].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-    const latestVid = sortedVisits.length ? sortedVisits[sortedVisits.length - 1].vid : null;
     if (!window._selectedVisitByPhone) window._selectedVisitByPhone = {};
-    let activeVid = window._selectedVisitByPhone[cust.phoneDigits];
-    if (!activeVid || !sortedVisits.some((v) => v.vid === activeVid)) {
-      activeVid = latestVid;
-      if (activeVid) window._selectedVisitByPhone[cust.phoneDigits] = activeVid;
+    let activeVid = window._selectedVisitByPhone[cust.phoneDigits] || null;
+    if (activeVid && !sortedVisits.some((v) => v.vid === activeVid)) {
+      activeVid = null;
+      delete window._selectedVisitByPhone[cust.phoneDigits];
     }
-    const activeVisitObj = sortedVisits.find((v) => v.vid === activeVid) || null;
+    const activeVisitObj = activeVid ? (sortedVisits.find((v) => v.vid === activeVid) || null) : null;
 
     const visitsHtml = activeVisitObj
       ? [activeVisitObj].map((v) => {
@@ -1032,10 +1031,11 @@
             <div class="visit-card" data-vid="${esc(v.vid)}">
               <div class="visit-head">
                 <span class="visit-date">${esc(v.date)} ${esc(v.time)}</span>
-                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
                   ${v.type === "manual" ? `<span class="tag tag-gray">직접 추가</span>` : statusBadge(v.status)}
                   ${v.visitType ? `<span class="tag ${v.visitType === "재방문" ? "tag-green" : "tag-blue"}">${esc(v.visitType)}</span>` : ""}
                   ${payText ? `<span class="tag tag-gray">${esc(payText)}</span>` : ""}
+                  <button type="button" class="btn btn-subtle btn-sm" id="btnSwitchNewCard" style="min-height:26px;padding:0 10px;font-size:12px;">새로 적기</button>
                 </div>
               </div>
               <div class="visit-info">
@@ -1063,7 +1063,36 @@
             </div>
           `;
         }).join("")
-      : `<div style="padding:20px;text-align:center;color:var(--quiet);font-size:13.5px;background:var(--fill);border-radius:14px;">아직 연결된 방문 기록이 없어요.<br>‘+ 방문 추가’로 직접 기록하거나 예약이 들어오면 자동으로 쌓여요.</div>`;
+      : `
+            <div class="visit-card" id="newVisitCard">
+              <div class="visit-head">
+                <span class="visit-date">새 시술 일지 작성</span>
+                <span class="tag tag-blue">오늘 날짜 자동</span>
+              </div>
+              <div style="margin-bottom:10px;">
+                <label class="mini-label">시술 날짜</label>
+                <input class="mini-input" id="nvDate" type="date" value="${todayISO()}">
+              </div>
+              <div class="chart-grid">
+                <div>
+                  <label class="mini-label">롯드 / 시술 내용</label>
+                  <input class="mini-input" id="nvRod" placeholder="예: 만능L">
+                </div>
+                <div>
+                  <label class="mini-label">모질·특이</label>
+                  <input class="mini-input" id="nvLashes" placeholder="예: 얇음·오른쪽 꺾임">
+                </div>
+              </div>
+              <label class="mini-label">비고</label>
+              <input class="mini-input" id="nvNote" placeholder="필요한 내용만 직접 입력" style="margin-bottom:8px;">
+              <label class="mini-label">방문 시술 메모</label>
+              <textarea class="mini-area" id="nvMemo" placeholder="시술 내용 보충, 디자인, 유지력 메모"></textarea>
+              <div class="visit-foot">
+                <span class="save-hint">저장하면 위 일지 표에 바로 추가돼요</span>
+                <button type="button" class="btn btn-primary btn-sm" id="btnAddNewVisitCard">일지 추가 저장</button>
+              </div>
+            </div>
+        `;
 
     const consentsHtml = cust.consents.length
       ? [...cust.consents].sort((a,b) => (b.createdAt||"").localeCompare(a.createdAt||"")).map((ct) => `
@@ -1165,7 +1194,7 @@
           <h3 class="sec-title">#지니샵 시술 일지 (${cust.visitList.length})</h3>
           <button type="button" class="btn btn-subtle btn-sm" id="btnAddManualVisit">+ 방문 추가</button>
         </div>
-        <p class="sec-desc">표에서 시술 날짜를 누르면 아래 카드가 그 날짜 내용으로 바뀌어요. (기본은 제일 최신 방문)</p>
+        <p class="sec-desc">아래 빈 카드에 그날그날 새로 적으세요. 표에서 지난 날짜를 누르면 그 날짜 내용을 수정할 수 있어요.</p>
         ${sortedVisits.length ? `
           <div class="log-table-wrap" style="margin-bottom:14px;">
             <table class="log-table">
@@ -1264,6 +1293,61 @@
       const ok = await saveChart(cust.phoneDigits, obj);
       if (ok) toast("고객 기본 차트 정보를 저장했어요.");
     });
+
+    const switchNewBtn = $("#btnSwitchNewCard");
+    if (switchNewBtn) {
+      switchNewBtn.addEventListener("click", () => {
+        delete window._selectedVisitByPhone[cust.phoneDigits];
+        renderDetail();
+      });
+    }
+
+    const addNewCardBtn = $("#btnAddNewVisitCard");
+    if (addNewCardBtn) {
+      addNewCardBtn.addEventListener("click", async () => {
+        const date = ($("#nvDate") && $("#nvDate").value) || todayISO();
+        const rod = ($("#nvRod") && $("#nvRod").value.trim()) || "";
+        const lashes = ($("#nvLashes") && $("#nvLashes").value.trim()) || "";
+        const note = ($("#nvNote") && $("#nvNote").value.trim()) || "";
+        const memo = ($("#nvMemo") && $("#nvMemo").value.trim()) || "";
+        if (!rod && !lashes && !note && !memo) {
+          toast("롯드나 메모를 하나 이상 입력해 주세요.");
+          return;
+        }
+        const vid = `manual_${date}_${Date.now().toString(36)}`;
+        const nowIso = new Date().toISOString();
+        const meta = { rod, lashes, note, memo, updatedAt: nowIso };
+        const obj = ensureChartObj(cust);
+        obj.name = cust.name;
+        obj.phone = cust.phone;
+        obj.manualVisits = Array.isArray(obj.manualVisits) ? obj.manualVisits : [];
+        obj.manualVisits.push({
+          id: vid,
+          date,
+          time: "",
+          visitType: cust.visitCount >= 1 ? "재방문" : "신규",
+          menus: [],
+          price: 0,
+          payMethod: "",
+          meta
+        });
+        obj.visits = obj.visits && typeof obj.visits === "object" ? obj.visits : {};
+        obj.visits[vid] = meta;
+        addNewCardBtn.disabled = true;
+        addNewCardBtn.textContent = "저장 중...";
+        try {
+          const ok = await saveChart(cust.phoneDigits, obj);
+          if (ok) {
+            delete window._selectedVisitByPhone[cust.phoneDigits];
+            renderDetail();
+            toast(`${date} 시술 일지를 추가했어요!`);
+          }
+        } finally {
+          addNewCardBtn.disabled = false;
+          addNewCardBtn.textContent = "일지 추가 저장";
+        }
+      });
+    }
 
     $$("[data-save-visit]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -1844,7 +1928,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1314";
+  const CHART_VERSION = "20270102-1325";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

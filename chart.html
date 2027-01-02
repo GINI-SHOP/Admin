@@ -2298,16 +2298,17 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1452";
+  const CHART_VERSION = "20270102-1455";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) return false;
       const data = await res.json();
       if (data && data.chartVersion && data.chartVersion !== CHART_VERSION) {
-        if (adminPin) {
-          try { sessionStorage.setItem("gini_chart_pin_reload", adminPin); } catch (_) {}
-        }
+        try {
+          sessionStorage.removeItem("gini_chart_pin");
+          sessionStorage.removeItem("gini_chart_pin_reload");
+        } catch (_) {}
         const url = new URL(location.href);
         url.searchParams.set("v", data.chartVersion);
         location.replace(url.toString());
@@ -2416,15 +2417,19 @@
   window.addEventListener("pageshow", syncTodayIfVisible);
   window.addEventListener("focus", syncTodayIfVisible);
 
-  // Clear any old persistent session pin; only allow one-shot restore after manual refresh update
+  // Never auto-login: always require explicit PIN entry + submit
   try {
     sessionStorage.removeItem("gini_chart_pin");
-    const reloadPin = sessionStorage.getItem("gini_chart_pin_reload");
-    if (reloadPin) {
-      sessionStorage.removeItem("gini_chart_pin_reload");
-      tryLogin(reloadPin);
-    }
+    sessionStorage.removeItem("gini_chart_pin_reload");
+    localStorage.removeItem("gini_chart_pin");
   } catch (_) {}
+  window.addEventListener("pageshow", () => {
+    try {
+      sessionStorage.removeItem("gini_chart_pin");
+      sessionStorage.removeItem("gini_chart_pin_reload");
+    } catch (_) {}
+    if (!adminPin && $("#pinInput")) $("#pinInput").value = "";
+  });
 })();
 </script>
 </body>

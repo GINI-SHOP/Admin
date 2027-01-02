@@ -3829,6 +3829,99 @@ textarea.input {
     });
   }
 
+  function inferChartCatFromRes(r) {
+    const names = Array.isArray(r.menus) ? r.menus.map((m) => (typeof m === "string" ? m : (m && m.name) || "")).join(" ") : "";
+    return /브로우|눈썹|리프트/i.test(names) ? "지니브로우" : "지니샵";
+  }
+
+  async function addReservationToChart(r, btn) {
+    if (!r) return;
+    const phoneDigits = String(r.phone || "").replace(/\D/g, "");
+    if (phoneDigits.length < 9) {
+      showToast("예약 연락처가 올바르지 않아요.");
+      return;
+    }
+    if (!_sbAdminPin) {
+      showToast("관리자 로그인 후 다시 눌러 주세요.");
+      return;
+    }
+    const origText = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "차트 반영 중..."; }
+    try {
+      const all = await sbRpc("gini_admin_get_all", { p_pin: _sbAdminPin });
+      const chartKey = `gini_v1_chart_${phoneDigits}`;
+      let obj = null;
+      let existed = false;
+      if (all && all[chartKey]) {
+        try {
+          obj = typeof all[chartKey] === "string" ? JSON.parse(all[chartKey]) : all[chartKey];
+          existed = Boolean(obj && typeof obj === "object");
+        } catch (_) {
+          obj = null;
+        }
+      }
+      if (!obj || typeof obj !== "object") {
+        obj = {
+          phone: r.phone || "",
+          name: r.name || "고객",
+          memo: "",
+          categories: [inferChartCatFromRes(r)],
+          visits: {},
+          manualVisits: [],
+          consents: []
+        };
+      }
+      if (!obj.name && r.name) obj.name = r.name;
+      if (!obj.phone && r.phone) obj.phone = r.phone;
+      obj.visits = obj.visits && typeof obj.visits === "object" ? obj.visits : {};
+      obj.manualVisits = Array.isArray(obj.manualVisits) ? obj.manualVisits : [];
+      obj.consents = Array.isArray(obj.consents) ? obj.consents : [];
+      const resCat = inferChartCatFromRes(r);
+      obj.categories = Array.isArray(obj.categories) && obj.categories.length ? obj.categories : [resCat];
+      if (!obj.categories.includes(resCat)) obj.categories.push(resCat);
+
+      const visitKey = String(r.id || `res_${r.date}_${r.time}`);
+      const alreadyInMeta = Boolean(obj.visits[visitKey]);
+      if (!alreadyInMeta) {
+        obj.visits[visitKey] = {
+          rod: "",
+          lashes: "",
+          note: "",
+          memo: "",
+          updatedAt: new Date().toISOString()
+        };
+      }
+      obj.updatedAt = new Date().toISOString();
+      await sbRpc("gini_admin_set", {
+        p_pin: _sbAdminPin,
+        p_key: chartKey,
+        p_value: JSON.stringify(obj)
+      });
+      if (existed) {
+        showToast(alreadyInMeta
+          ? `${obj.name}님 기존 차트에 이미 연결되어 있어요.`
+          : `${obj.name}님 기존 차트에 추가했어요!`);
+      } else {
+        showToast(`${obj.name}님 신규 차트를 만들었어요!`);
+      }
+      if (btn) btn.textContent = existed ? "차트 추가됨" : "신규 차트 생성됨";
+    } catch (_) {
+      showToast("차트 반영에 실패했어요. 네트워크를 확인해 주세요.");
+      if (btn) btn.textContent = origText;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function bindChartAddEvents(container) {
+    container.querySelectorAll("[data-adm-chart]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const r = readJson(KEY_RES_ITEM(btn.getAttribute("data-adm-chart")), null);
+        if (r) addReservationToChart(r, btn);
+      });
+    });
+  }
+
   function statusBadgeHtml(status, cancelReason) {
     if (status === "confirmed") return `<span class="status-badge status-confirmed">예약 확정</span>`;
     if (status === "approved_unpaid") return `<span class="status-badge status-pending" style="background:#FFF3E6;color:#8A4A12;border:1px solid #F0D2B2;">미입금</span>`;
@@ -4682,7 +4775,10 @@ textarea.input {
               </div>
               <div style="font-size:13px;color:var(--ink-muted);">${escapeHtml(r.menus.map((m) => m.name).join(", "))} · ${escapeHtml(r.totalText)}</div>
               ${renderPayMethodBox(r)}
-              <button type="button" class="secondary-btn" data-adm-ics="${r.id}" style="min-height:36px;font-size:12.5px;width:100%;margin-top:8px;">아이폰 캘린더에 추가 (.ics)</button>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                <button type="button" class="secondary-btn" data-adm-chart="${r.id}" style="min-height:36px;font-size:12.5px;">차트 추가</button>
+                <button type="button" class="secondary-btn" data-adm-ics="${r.id}" style="min-height:36px;font-size:12.5px;">캘린더 추가 (.ics)</button>
+              </div>
             </div>
           `).join("") + `</div>`}
           </div>
@@ -4700,6 +4796,7 @@ textarea.input {
         };
         bindPayMethodEvents(modalEl, keepScroll);
         bindIcsEvents(modalEl);
+        bindChartAddEvents(modalEl);
         const closeBtn = document.getElementById("confDayModalCloseBtn");
         if (closeBtn) closeBtn.addEventListener("click", closeModal);
       };
@@ -4831,6 +4928,7 @@ textarea.input {
             ${(r.status === "pending" || r.status === "on_hold") ? `<button type="button" class="primary-btn" data-adm-approve="${r.id}" style="min-height:38px;font-size:12.5px;flex:1;">승인 (미입금·타이머 시작)</button>` : ""}
             ${r.status === "approved_unpaid" ? `<button type="button" class="primary-btn" data-adm-confirm="${r.id}" style="min-height:38px;font-size:12.5px;flex:1;">입금 확인 · 확정</button>` : ""}
             ${r.status === "pending" ? `<button type="button" class="secondary-btn" data-adm-hold="${r.id}" style="min-height:38px;font-size:12.5px;">보류</button>` : ""}
+            ${r.status !== "cancelled" && r.status !== "deleted" ? `<button type="button" class="secondary-btn" data-adm-chart="${r.id}" style="min-height:38px;font-size:12.5px;">차트 추가</button>` : ""}
             ${r.status !== "cancelled" && r.status !== "deleted" ? `<button type="button" class="secondary-btn" data-adm-rs="${r.id}" style="min-height:38px;font-size:12.5px;">일정 변경</button>` : ""}
             ${r.status === "confirmed" ? `<button type="button" class="secondary-btn" data-adm-ics="${r.id}" style="min-height:38px;font-size:12.5px;">캘린더 추가</button>` : ""}
             ${r.status === "cancelled" || r.status === "deleted" ? `<button type="button" class="primary-btn" data-adm-restore="${r.id}" style="min-height:38px;font-size:12.5px;flex:1;">복구</button>` : ""}
@@ -4857,6 +4955,7 @@ textarea.input {
     });
     bindPayMethodEvents(wrap);
     bindIcsEvents(wrap);
+    bindChartAddEvents(wrap);
     const syncHint = document.getElementById("adminCalPickHint");
     if (syncHint) {
       const pickedId = localStorage.getItem(STORAGE_PREFIX + "cal_pick");
@@ -5900,7 +5999,7 @@ textarea.input {
   if (_admTopNav) _admTopNav.style.display = "none";
 
   // Auto-update detector for iOS Safari / Home Screen cache
-  const APP_VERSION = "20270101-2254";
+  const APP_VERSION = "20270102-1308";
   let _updateBannerShown = false;
   function showUpdateBanner(newVer) {
     if (_updateBannerShown) return;

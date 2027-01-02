@@ -482,6 +482,22 @@
     padding: 8px 13px; cursor: pointer; min-height: 38px;
   }
   .chip.active { background: var(--key); color: var(--on-key); }
+  .visit-card .chip {
+    background: #FFFFFF;
+    border: 1px solid #C8D2E3;
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(20, 24, 33, 0.04);
+  }
+  .visit-card .chip.active {
+    background: var(--key);
+    border-color: var(--key);
+    color: var(--on-key);
+  }
+  .visit-card .label-row {
+    display: flex; align-items: center; gap: 6px;
+    height: 24px; margin-bottom: 5px;
+  }
+  .visit-card .label-row .mini-label { margin: 0; }
 
   .err-box {
     display: none; margin: 10px 0; padding: 11px 13px;
@@ -1079,14 +1095,16 @@
               </div>
               <div class="chart-grid">
                 <div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
-                    <label class="mini-label" style="margin:0;">롯드 / 시술 내용</label>
-                    <button type="button" class="chip" data-rod-arrow style="min-height:22px;padding:0 8px;font-size:12px;font-weight:700;border-radius:7px;" title="화살표 입력">→</button>
+                  <div class="label-row">
+                    <label class="mini-label">롯드 / 시술 내용</label>
+                    <button type="button" class="chip" data-rod-arrow style="min-height:22px;height:22px;padding:0 9px;font-size:12px;font-weight:800;border-radius:7px;" title="화살표 입력">→</button>
                   </div>
                   <input class="mini-input" data-f="rod" value="${esc(m.rod || "")}" placeholder="예: 만능L">
                 </div>
                 <div>
-                  <label class="mini-label">모질·특이</label>
+                  <div class="label-row">
+                    <label class="mini-label">모질·특이</label>
+                  </div>
                   <input class="mini-input" data-f="lashes" value="${esc(m.lashes || "")}" placeholder="예: 얇음·오른쪽 꺾임">
                 </div>
               </div>
@@ -1133,14 +1151,16 @@
               </div>
               <div class="chart-grid">
                 <div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
-                    <label class="mini-label" style="margin:0;">롯드 / 시술 내용</label>
-                    <button type="button" class="chip" id="nvRodArrow" style="min-height:22px;padding:0 8px;font-size:12px;font-weight:700;border-radius:7px;" title="화살표 입력">→</button>
+                  <div class="label-row">
+                    <label class="mini-label">롯드 / 시술 내용</label>
+                    <button type="button" class="chip" id="nvRodArrow" style="min-height:22px;height:22px;padding:0 9px;font-size:12px;font-weight:800;border-radius:7px;" title="화살표 입력">→</button>
                   </div>
                   <input class="mini-input" id="nvRod" placeholder="예: 만능L">
                 </div>
                 <div>
-                  <label class="mini-label">모질·특이</label>
+                  <div class="label-row">
+                    <label class="mini-label">모질·특이</label>
+                  </div>
                   <input class="mini-input" id="nvLashes" placeholder="예: 얇음·오른쪽 꺾임">
                 </div>
               </div>
@@ -2389,7 +2409,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1628";
+  const CHART_VERSION = "20270102-1635";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

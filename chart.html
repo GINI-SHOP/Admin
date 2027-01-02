@@ -1275,7 +1275,8 @@
                 ${sortedVisits.map((v) => {
                   const m = v.meta || {};
                   const parts = [];
-                  if (m.rod) parts.push(m.rod);
+                  const rodLash = [m.rod, m.lashes].filter(Boolean).join(" / ");
+                  if (rodLash) parts.push(rodLash);
                   if (m.memo && m.memo !== m.rod) parts.push(m.memo);
                   if (m.serum) parts.push(`+${m.serum} 구매`);
                   const mainText = parts.join(" · ");
@@ -1496,7 +1497,8 @@
         if (!tr) return;
         const tds = tr.querySelectorAll("td");
         const parts = [];
-        if (meta.rod) parts.push(meta.rod);
+        const rodLash = [meta.rod, meta.lashes].filter(Boolean).join(" / ");
+        if (rodLash) parts.push(rodLash);
         if (meta.memo && meta.memo !== meta.rod) parts.push(meta.memo);
         if (meta.serum) parts.push(`+${meta.serum} 구매`);
         if (tds[1]) tds[1].textContent = parts.join(" · ");
@@ -2353,7 +2355,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1623";
+  const CHART_VERSION = "20270102-1626";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

@@ -1084,6 +1084,17 @@
                   <input class="mini-input" data-f="lashes" value="${esc(m.lashes || "")}" placeholder="예: 얇음·오른쪽 꺾임">
                 </div>
               </div>
+              <label class="mini-label">노쇼 · 지각 체크</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+                <button type="button" class="chip ${m.noshow ? "active" : ""}" data-att="noshow" style="min-height:30px;padding:0 11px;font-size:12px;">노쇼</button>
+                <button type="button" class="chip ${m.late ? "active" : ""}" data-att="late" style="min-height:30px;padding:0 11px;font-size:12px;">지각</button>
+                <div data-late-wrap style="display:${m.late ? "inline-flex" : "none"};align-items:center;gap:4px;">
+                  <input class="mini-input" data-f="lateMin" type="number" min="0" inputmode="numeric" value="${esc(m.lateMin || "")}" placeholder="예: 10" style="width:76px;min-height:30px;padding:0 8px;font-size:12.5px;">
+                  <span style="font-size:12.5px;color:var(--quiet);">분</span>
+                </div>
+              </div>
+              <input type="hidden" data-f="noshow" value="${m.noshow ? "1" : ""}">
+              <input type="hidden" data-f="late" value="${m.late ? "1" : ""}">
               <label class="mini-label">비고</label>
               <input class="mini-input" data-f="note" value="${esc(m.note || "")}" placeholder="필요한 내용만 직접 입력" style="margin-bottom:8px;">
               <label class="mini-label">영양제 구매</label>
@@ -1121,6 +1132,15 @@
                 <div>
                   <label class="mini-label">모질·특이</label>
                   <input class="mini-input" id="nvLashes" placeholder="예: 얇음·오른쪽 꺾임">
+                </div>
+              </div>
+              <label class="mini-label">노쇼 · 지각 체크</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+                <button type="button" class="chip" id="nvNoshowBtn" style="min-height:30px;padding:0 11px;font-size:12px;">노쇼</button>
+                <button type="button" class="chip" id="nvLateBtn" style="min-height:30px;padding:0 11px;font-size:12px;">지각</button>
+                <div id="nvLateWrap" style="display:none;align-items:center;gap:4px;">
+                  <input class="mini-input" id="nvLateMin" type="number" min="0" inputmode="numeric" placeholder="예: 10" style="width:76px;min-height:30px;padding:0 8px;font-size:12.5px;">
+                  <span style="font-size:12.5px;color:var(--quiet);">분</span>
                 </div>
               </div>
               <label class="mini-label">비고</label>
@@ -1256,7 +1276,11 @@
                   if (m.memo && m.memo !== m.rod) parts.push(m.memo);
                   if (m.serum) parts.push(`+${m.serum} 구매`);
                   const mainText = parts.join(" · ");
-                  const extraNote = m.note || "";
+                  const noteParts = [];
+                  if (m.noshow) noteParts.push("노쇼");
+                  if (m.late) noteParts.push(m.lateMin ? `지각 ${m.lateMin}분` : "지각");
+                  if (m.note) noteParts.push(m.note);
+                  const extraNote = noteParts.join(" · ");
                   const isActive = v.vid === activeVid;
                   return `<tr data-pick-vid="${esc(v.vid)}" class="${isActive ? "active-row" : ""}"><td>${esc(v.date)}</td><td>${esc(mainText)}</td><td>${esc(extraNote)}</td></tr>`;
                 }).join("")}
@@ -1373,6 +1397,26 @@
       });
     }
 
+    let nvNoshow = false;
+    let nvLate = false;
+    const nvNoshowBtn = $("#nvNoshowBtn");
+    const nvLateBtn = $("#nvLateBtn");
+    const nvLateWrap = $("#nvLateWrap");
+    if (nvNoshowBtn) {
+      nvNoshowBtn.addEventListener("click", () => {
+        nvNoshow = !nvNoshow;
+        nvNoshowBtn.classList.toggle("active", nvNoshow);
+      });
+    }
+    if (nvLateBtn) {
+      nvLateBtn.addEventListener("click", () => {
+        nvLate = !nvLate;
+        nvLateBtn.classList.toggle("active", nvLate);
+        if (nvLateWrap) nvLateWrap.style.display = nvLate ? "inline-flex" : "none";
+        if (nvLate && $("#nvLateMin")) $("#nvLateMin").focus();
+      });
+    }
+
     const nvSerumSet = new Set();
     $$("#nvSerumChips .chip").forEach((ch) => {
       ch.addEventListener("click", () => {
@@ -1390,15 +1434,16 @@
         const rod = ($("#nvRod") && $("#nvRod").value.trim()) || "";
         const lashes = ($("#nvLashes") && $("#nvLashes").value.trim()) || "";
         const note = ($("#nvNote") && $("#nvNote").value.trim()) || "";
+        const lateMin = nvLate && $("#nvLateMin") ? String($("#nvLateMin").value || "").trim() : "";
         const serum = Array.from(nvSerumSet).join(", ");
         const memo = ($("#nvMemo") && $("#nvMemo").value.trim()) || "";
-        if (!rod && !lashes && !note && !serum && !memo) {
-          toast("롯드나 메모, 영양제를 하나 이상 선택/입력해 주세요.");
+        if (!rod && !lashes && !note && !serum && !memo && !nvNoshow && !nvLate) {
+          toast("롯드나 메모, 영양제, 노쇼·지각 중 하나 이상 입력해 주세요.");
           return;
         }
         const vid = `manual_${date}_${Date.now().toString(36)}`;
         const nowIso = new Date().toISOString();
-        const meta = { rod, lashes, note, serum, memo, updatedAt: nowIso };
+        const meta = { rod, lashes, note, noshow: nvNoshow, late: nvLate, lateMin, serum, memo, updatedAt: nowIso };
         const obj = ensureChartObj(cust);
         obj.name = cust.name;
         obj.phone = cust.phone;
@@ -1447,14 +1492,24 @@
         if (meta.memo && meta.memo !== meta.rod) parts.push(meta.memo);
         if (meta.serum) parts.push(`+${meta.serum} 구매`);
         if (tds[1]) tds[1].textContent = parts.join(" · ");
-        if (tds[2]) tds[2].textContent = meta.note || "";
+        const noteParts = [];
+        if (meta.noshow) noteParts.push("노쇼");
+        if (meta.late) noteParts.push(meta.lateMin ? `지각 ${meta.lateMin}분` : "지각");
+        if (meta.note) noteParts.push(meta.note);
+        if (tds[2]) tds[2].textContent = noteParts.join(" · ");
       };
 
       const doSaveVisit = async (showToastMsg) => {
+        const noshowVal = !!(card.querySelector('[data-f="noshow"]') && card.querySelector('[data-f="noshow"]').value === "1");
+        const lateVal = !!(card.querySelector('[data-f="late"]') && card.querySelector('[data-f="late"]').value === "1");
+        const lateMinVal = lateVal && card.querySelector('[data-f="lateMin"]') ? String(card.querySelector('[data-f="lateMin"]').value || "").trim() : "";
         const meta = {
           rod: card.querySelector('[data-f="rod"]').value.trim(),
           lashes: card.querySelector('[data-f="lashes"]').value.trim(),
           note: card.querySelector('[data-f="note"]').value.trim(),
+          noshow: noshowVal,
+          late: lateVal,
+          lateMin: lateMinVal,
           serum: (card.querySelector('[data-f="serum"]') && card.querySelector('[data-f="serum"]').value.trim()) || "",
           memo: card.querySelector('[data-f="memo"]').value.trim(),
           updatedAt: new Date().toISOString()
@@ -1474,6 +1529,23 @@
           hint.textContent = "저장 실패 — 다시 시도해 주세요";
         }
       };
+
+      card.querySelectorAll("[data-att]").forEach((ch) => {
+        ch.addEventListener("click", () => {
+          const kind = ch.dataset.att;
+          const hidden = card.querySelector(`[data-f="${kind}"]`);
+          const next = hidden.value !== "1";
+          hidden.value = next ? "1" : "";
+          ch.classList.toggle("active", next);
+          if (kind === "late") {
+            const wrap = card.querySelector("[data-late-wrap]");
+            if (wrap) wrap.style.display = next ? "inline-flex" : "none";
+            if (next && card.querySelector('[data-f="lateMin"]')) card.querySelector('[data-f="lateMin"]').focus();
+          }
+          clearTimeout(saveTimer);
+          doSaveVisit(false);
+        });
+      });
 
       card.querySelectorAll("[data-vs]").forEach((ch) => {
         ch.addEventListener("click", () => {
@@ -1500,6 +1572,9 @@
           const metaPreview = {
             rod: card.querySelector('[data-f="rod"]').value.trim(),
             note: card.querySelector('[data-f="note"]').value.trim(),
+            noshow: !!(card.querySelector('[data-f="noshow"]') && card.querySelector('[data-f="noshow"]').value === "1"),
+            late: !!(card.querySelector('[data-f="late"]') && card.querySelector('[data-f="late"]').value === "1"),
+            lateMin: card.querySelector('[data-f="lateMin"]') ? String(card.querySelector('[data-f="lateMin"]').value || "").trim() : "",
             serum: (card.querySelector('[data-f="serum"]') && card.querySelector('[data-f="serum"]').value.trim()) || "",
             memo: card.querySelector('[data-f="memo"]').value.trim()
           };
@@ -2223,7 +2298,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1448";
+  const CHART_VERSION = "20270102-1452";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });

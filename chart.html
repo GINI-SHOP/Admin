@@ -1350,9 +1350,24 @@
     }
 
     $$("[data-save-visit]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const vid = btn.dataset.saveVisit;
-        const card = btn.closest(".visit-card");
+      const vid = btn.dataset.saveVisit;
+      const card = btn.closest(".visit-card");
+      const hint = card.querySelector(".save-hint");
+      let saveTimer = null;
+
+      const syncTableRow = (meta) => {
+        const rows = $$("tr[data-pick-vid]");
+        const tr = rows.find((r) => r.dataset.pickVid === vid);
+        if (!tr) return;
+        const tds = tr.querySelectorAll("td");
+        const parts = [];
+        if (meta.rod) parts.push(meta.rod);
+        if (meta.memo && meta.memo !== meta.rod) parts.push(meta.memo);
+        if (tds[1]) tds[1].textContent = parts.join(" · ");
+        if (tds[2]) tds[2].textContent = meta.note || "";
+      };
+
+      const doSaveVisit = async (showToastMsg) => {
         const meta = {
           rod: card.querySelector('[data-f="rod"]').value.trim(),
           lashes: card.querySelector('[data-f="lashes"]').value.trim(),
@@ -1360,6 +1375,8 @@
           memo: card.querySelector('[data-f="memo"]').value.trim(),
           updatedAt: new Date().toISOString()
         };
+        syncTableRow(meta);
+        if (hint) hint.textContent = "자동 저장 중…";
         const obj = ensureChartObj(cust);
         obj.name = cust.name;
         obj.phone = cust.phone;
@@ -1367,9 +1384,34 @@
         obj.visits[vid] = meta;
         const ok = await saveChart(cust.phoneDigits, obj);
         if (ok) {
-          renderDetail();
-          toast("방문 차트를 저장했어요.");
+          if (hint) hint.textContent = "자동 저장됨 · 방금 전";
+          if (showToastMsg) toast("방문 차트를 저장했어요.");
+        } else if (hint) {
+          hint.textContent = "저장 실패 — 다시 시도해 주세요";
         }
+      };
+
+      card.querySelectorAll("[data-f]").forEach((el) => {
+        el.addEventListener("input", () => {
+          const metaPreview = {
+            rod: card.querySelector('[data-f="rod"]').value.trim(),
+            note: card.querySelector('[data-f="note"]').value.trim(),
+            memo: card.querySelector('[data-f="memo"]').value.trim()
+          };
+          syncTableRow(metaPreview);
+          if (hint) hint.textContent = "수정 중…";
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => doSaveVisit(false), 600);
+        });
+        el.addEventListener("change", () => {
+          clearTimeout(saveTimer);
+          doSaveVisit(false);
+        });
+      });
+
+      btn.addEventListener("click", () => {
+        clearTimeout(saveTimer);
+        doSaveVisit(true);
       });
     });
 
@@ -1858,6 +1900,13 @@
       const healthFlags = PDF_CHECKLIST.filter((it) => answers[it.key] === "Yes").map((it) => it.q);
       const birthVal = $("#cBirth").value.trim();
       const routeNoteVal = $("#cRouteNote").value.trim();
+      const obj = isNew
+        ? (chartsByPhone[targetPhoneDigits] || { phone: targetPhone, name: targetName, memo: "", visits: {}, manualVisits: [], consents: [] })
+        : ensureChartObj(cust);
+      obj.consents = Array.isArray(obj.consents) ? obj.consents : [];
+      const prevSigEntry = !signed
+        ? [...obj.consents].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).find((x) => x && x.signature)
+        : null;
       const rec = {
         id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,6),
         date: ($("#cVisitDate") && $("#cVisitDate").value) || todayISO(),
@@ -1870,13 +1919,11 @@
         healthFlags,
         menus: cust.latestVisit && cust.latestVisit.menus ? cust.latestVisit.menus : [],
         photoConsent: $("#cPhoto").checked,
-        signature: signed ? canvas.toDataURL("image/png") : "",
+        signature: signed ? canvas.toDataURL("image/png") : (prevSigEntry ? prevSigEntry.signature : ""),
+        ...(prevSigEntry && prevSigEntry.source ? { source: prevSigEntry.source } : {}),
         createdAt: now.toISOString(),
         createdAtLabel: `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
       };
-      const obj = isNew
-        ? (chartsByPhone[targetPhoneDigits] || { phone: targetPhone, name: targetName, memo: "", visits: {}, manualVisits: [], consents: [] })
-        : ensureChartObj(cust);
       obj.name = targetName;
       obj.phone = targetPhone;
       if (isNew && cust.categories && cust.categories.length) {
@@ -1887,7 +1934,6 @@
         obj.visitRoute = selectedRoute;
         obj.visitRouteNote = rec.visitRouteNote;
       }
-      obj.consents = Array.isArray(obj.consents) ? obj.consents : [];
       obj.consents.push(rec);
       const saveBtn = $("#cSave");
       if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "저장 중..."; }
@@ -1928,7 +1974,7 @@
       renderSidebar();
     });
   });
-  const CHART_VERSION = "20270102-1337";
+  const CHART_VERSION = "20270102-1344";
   async function checkChartUpdate() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
